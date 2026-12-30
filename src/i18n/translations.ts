@@ -58,6 +58,9 @@ export interface UITranslations {
     dayMode: string;
     nightMode: string;
     providerEvents: (n: number) => string;
+    legendToggle: string;
+    regularPrefix: string;
+    eventShare: string;
   };
   drawer: {
     title: string;
@@ -151,6 +154,9 @@ export const TRANSLATIONS: Record<SupportedLang, UITranslations> = {
       dayMode: '日间',
       nightMode: '夜间',
       providerEvents: (n) => `${n} 条`,
+      legendToggle: '图例',
+      regularPrefix: '常规周期',
+      eventShare: '事件占比',
     },
     drawer: {
       title: '御三家常规重置周期 & 个人倒计时',
@@ -242,6 +248,9 @@ export const TRANSLATIONS: Record<SupportedLang, UITranslations> = {
       dayMode: '日間',
       nightMode: '夜間',
       providerEvents: (n) => `${n} 筆`,
+      legendToggle: '圖例',
+      regularPrefix: '常規週期',
+      eventShare: '事件佔比',
     },
     drawer: {
       title: '御三家常規重置週期 & 個人倒數',
@@ -333,6 +342,9 @@ export const TRANSLATIONS: Record<SupportedLang, UITranslations> = {
       dayMode: 'Light',
       nightMode: 'Dark',
       providerEvents: (n) => `${n}`,
+      legendToggle: 'Legend',
+      regularPrefix: 'Regular',
+      eventShare: 'Share',
     },
     drawer: {
       title: 'Big-3 Baseline Rules & Personal Countdown',
@@ -424,6 +436,9 @@ export const TRANSLATIONS: Record<SupportedLang, UITranslations> = {
       dayMode: 'ライト',
       nightMode: 'ダーク',
       providerEvents: (n) => `${n}件`,
+      legendToggle: '凡例',
+      regularPrefix: '通常周期',
+      eventShare: '割合',
     },
     drawer: {
       title: '御三家の通常リセット周期＆個人タイマー',

@@ -124,8 +124,8 @@ export default function App() {
   };
 
   return (
-    <div className="glass-app min-h-screen px-3 sm:px-6 py-4 sm:py-6" data-mode={mode}>
-      <div className="max-w-7xl mx-auto space-y-4">
+    <div className="glass-app min-h-screen px-2.5 sm:px-6 py-3 sm:py-5" data-mode={mode}>
+      <div className="max-w-7xl mx-auto space-y-3 sm:space-y-4">
         <HeaderBar
           mode={mode}
           lang={lang}
@@ -138,15 +138,8 @@ export default function App() {
           onOpenDrawer={() => setDrawerOpen(true)}
         />
 
-        <StatsAndProviders
-          lang={lang}
-          t={t}
-          providerFilter={providerFilter}
-          stats={cumulativeStats}
-          onSelectProvider={setProviderFilter}
-        />
-
-        <main className="grid grid-cols-1 xl:grid-cols-12 gap-4 items-start">
+        {/* Calendar & Ticket Inspector FIRST so both Desktop & H5 Mobile see the reset calendar immediately */}
+        <main className="grid grid-cols-1 xl:grid-cols-12 gap-3 sm:gap-4 items-start">
           <CalendarPanel
             lang={lang}
             t={t}
@@ -158,6 +151,7 @@ export default function App() {
             viewMode={viewMode}
             providerFilter={providerFilter}
             typeFilter={typeFilter}
+            stats={cumulativeStats}
             instances={monthInstances}
             selectedInstanceId={selectedInstance?.instanceId ?? ''}
             onChangeMonth={handleChangeMonth}
@@ -177,6 +171,15 @@ export default function App() {
             onSelectInstance={setSelectedInstanceId}
           />
         </main>
+
+        {/* Secondary Overview: Cumulative Stats & Baseline Cycle Cards */}
+        <StatsAndProviders
+          lang={lang}
+          t={t}
+          providerFilter={providerFilter}
+          stats={cumulativeStats}
+          onSelectProvider={setProviderFilter}
+        />
       </div>
 
       <CycleHelperDrawer

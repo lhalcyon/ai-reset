@@ -1,6 +1,7 @@
+import { useState } from 'react';
 import type { EventType, ProviderId, SupportedLang } from '../../data/schema';
 import type { UITranslations } from '../i18n/translations';
-import { META, PROVIDER_MAP } from '../utils/dataLoader';
+import { META, PROVIDER_MAP, type CumulativeStats } from '../utils/dataLoader';
 import {
   buildMonthGrid,
   compareYearMonth,
@@ -27,6 +28,7 @@ interface CalendarPanelProps {
   viewMode: 'calendar' | 'list';
   providerFilter: ProviderId | 'all';
   typeFilter: EventType | 'all';
+  stats: CumulativeStats;
   instances: RenderedEventInstance[];
   selectedInstanceId: string;
   onChangeMonth: (delta: number) => void;
@@ -57,6 +59,7 @@ export function CalendarPanel({
   viewMode,
   providerFilter,
   typeFilter,
+  stats,
   instances,
   selectedInstanceId,
   onChangeMonth,
@@ -66,6 +69,8 @@ export function CalendarPanel({
   onSelectType,
   onSelectInstance,
 }: CalendarPanelProps) {
+  const [showMobileLegend, setShowMobileLegend] = useState(false);
+
   const tzOffset = getTzOffsetLabel(timezone);
   const cells = buildMonthGrid(year, month);
   const todayLocal = parseInTimezone(new Date().toISOString(), timezone);
@@ -74,14 +79,26 @@ export function CalendarPanel({
     ? `${META.repoUrl.replace(/\/$/, '')}/issues/new?template=submit-event.yml`
     : '#';
 
+  const handleMobileDaySelect = (dayInstances: RenderedEventInstance[]) => {
+    if (dayInstances.length === 0) return;
+    // If clicking the already-selected day with multiple events, cycle through them!
+    const currentIdx = dayInstances.findIndex((i) => i.instanceId === selectedInstanceId);
+    const nextInst =
+      currentIdx >= 0
+        ? dayInstances[(currentIdx + 1) % dayInstances.length]
+        : dayInstances[0];
+    onSelectInstance(nextInst.instanceId);
+  };
+
   return (
-    <div className="xl:col-span-8 glass-panel rounded-2xl p-4 sm:p-5 space-y-3.5">
-      {/* Toolbar: Month Nav + Logo Filters + View Toggle */}
+    <div className="xl:col-span-8 glass-panel rounded-2xl p-3 sm:p-4 space-y-3">
+      {/* Compact Toolbar: Month Nav + Provider Logo Quick Filter (with counts!) + View Toggle */}
       <div
-        className="flex flex-col sm:flex-row sm:items-center justify-between gap-3 pb-3"
+        className="flex flex-wrap items-center justify-between gap-2 pb-2.5"
         style={{ borderBottom: '1px solid var(--g-border-soft)' }}
       >
-        <div className="flex items-center gap-2 flex-wrap">
+        {/* Left: Month Switcher + Today */}
+        <div className="flex items-center gap-1.5">
           <div
             className="inline-flex items-center rounded-xl p-0.5"
             style={{ background: 'var(--g-card-sub)', border: '1px solid var(--g-border-soft)' }}
@@ -96,7 +113,7 @@ export function CalendarPanel({
             >
               ‹
             </button>
-            <h2 className="px-2.5 text-sm sm:text-base font-bold tracking-tight tabular-nums">
+            <h2 className="px-2 text-sm sm:text-base font-bold tracking-tight tabular-nums whitespace-nowrap">
               {formatMonthTitle(year, month, lang)}
             </h2>
             <button
@@ -113,7 +130,7 @@ export function CalendarPanel({
           <button
             type="button"
             onClick={onJumpToday}
-            className="px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-opacity hover:opacity-85"
+            className="px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer transition-opacity hover:opacity-85 whitespace-nowrap"
             style={{
               background: 'var(--g-card-sub)',
               color: 'var(--g-text-2)',
@@ -122,36 +139,26 @@ export function CalendarPanel({
           >
             {t.jumpToday}
           </button>
-
-          <span
-            className="text-xs font-mono px-2 py-0.5 rounded-lg font-semibold"
-            style={{
-              background: 'var(--g-card-sub)',
-              color: 'var(--g-muted)',
-              border: '1px solid var(--g-border-soft)',
-            }}
-          >
-            {tzOffset}
-          </span>
         </div>
 
-        <div className="flex flex-wrap items-center gap-2">
-          {/* Logo Filter Pills */}
+        {/* Right: Provider Logo Pills with counts + View Toggle + Mobile Legend Toggle */}
+        <div className="flex items-center gap-1.5 flex-wrap">
           <div
-            className="inline-flex items-center rounded-xl p-1 gap-0.5"
+            className="inline-flex items-center rounded-xl p-0.5 gap-0.5"
             style={{ background: 'var(--g-card-sub)', border: '1px solid var(--g-border-soft)' }}
           >
             <button
               type="button"
               onClick={() => onSelectProvider('all')}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer"
+              className="px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
               style={{
                 background: providerFilter === 'all' ? 'var(--g-card-solid)' : 'transparent',
                 color: providerFilter === 'all' ? 'var(--g-text)' : 'var(--g-muted)',
                 boxShadow: providerFilter === 'all' ? 'var(--g-shadow-sm)' : 'none',
               }}
             >
-              {t.all}
+              <span>{t.all}</span>
+              <span className="font-mono opacity-75">{stats.total}</span>
             </button>
             {(['openai', 'anthropic', 'google'] as ProviderId[]).map((p) => {
               const active = providerFilter === p;
@@ -160,7 +167,7 @@ export function CalendarPanel({
                   key={p}
                   type="button"
                   onClick={() => onSelectProvider(active ? 'all' : p)}
-                  className="px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center"
+                  className="px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer inline-flex items-center gap-1"
                   style={{
                     background: active ? 'var(--g-card-solid)' : 'transparent',
                     color: active ? `var(--p-${p})` : 'var(--g-muted)',
@@ -168,21 +175,21 @@ export function CalendarPanel({
                   }}
                   title={PROVIDER_MAP[p].name}
                 >
-                  <ProviderLogo provider={p} size={15} />
+                  <ProviderLogo provider={p} size={14} />
+                  <span className="font-mono">{stats.byProvider[p]}</span>
                 </button>
               );
             })}
           </div>
 
-          {/* Month / List Toggle */}
           <div
-            className="inline-flex items-center rounded-xl p-1"
+            className="inline-flex items-center rounded-xl p-0.5"
             style={{ background: 'var(--g-card-sub)', border: '1px solid var(--g-border-soft)' }}
           >
             <button
               type="button"
               onClick={() => onChangeView('calendar')}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer"
+              className="px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer"
               style={{
                 background: viewMode === 'calendar' ? 'var(--g-card-solid)' : 'transparent',
                 color: viewMode === 'calendar' ? 'var(--g-text)' : 'var(--g-muted)',
@@ -193,7 +200,7 @@ export function CalendarPanel({
             <button
               type="button"
               onClick={() => onChangeView('list')}
-              className="px-2.5 py-1 rounded-lg text-xs font-semibold cursor-pointer"
+              className="px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer"
               style={{
                 background: viewMode === 'list' ? 'var(--g-card-solid)' : 'transparent',
                 color: viewMode === 'list' ? 'var(--g-text)' : 'var(--g-muted)',
@@ -202,16 +209,30 @@ export function CalendarPanel({
               {t.viewList}
             </button>
           </div>
+
+          {/* Mobile Legend Collapse Button */}
+          <button
+            type="button"
+            onClick={() => setShowMobileLegend((v) => !v)}
+            className="sm:hidden px-2 py-1 rounded-lg text-xs font-semibold cursor-pointer"
+            style={{
+              background: showMobileLegend ? 'var(--g-card-solid)' : 'var(--g-card-sub)',
+              color: 'var(--g-text-2)',
+              border: '1px solid var(--g-border-soft)',
+            }}
+          >
+            ? {t.labels.legendToggle}
+          </button>
         </div>
       </div>
 
-      {/* Interactive Icon Legend + Event-Type Quick Filter Strip */}
+      {/* Legend + Type Filter Strip: Always visible on desktop (sm:flex), collapsible on H5 mobile so calendar is FIRST! */}
       <div
-        className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2 text-xs px-3 py-2 rounded-xl"
+        className={`${showMobileLegend ? 'flex' : 'hidden sm:flex'} flex-wrap items-center justify-between gap-x-3 gap-y-1.5 text-xs px-2.5 py-1.5 rounded-xl`}
         style={{ background: 'var(--g-card-sub)', border: '1px solid var(--g-border-soft)' }}
       >
-        <div className="flex flex-wrap items-center gap-1.5">
-          <span className="font-semibold mr-1" style={{ color: 'var(--g-muted)' }}>
+        <div className="flex flex-wrap items-center gap-1">
+          <span className="font-semibold mr-0.5" style={{ color: 'var(--g-muted)' }}>
             {t.labels.legendMode}:
           </span>
           {EVENT_TYPES.map((et) => {
@@ -221,14 +242,14 @@ export function CalendarPanel({
                 key={et}
                 type="button"
                 onClick={() => onSelectType(active ? 'all' : et)}
-                className="inline-flex items-center gap-1 px-2 py-0.5 rounded-md cursor-pointer transition-all"
+                className="inline-flex items-center gap-1 px-1.5 py-0.5 rounded-md cursor-pointer transition-all"
                 style={{
                   background: active ? 'var(--g-card-solid)' : 'transparent',
                   color: active ? 'var(--g-text)' : 'var(--g-text-2)',
                   border: active ? '1px solid var(--g-border)' : '1px solid transparent',
                 }}
               >
-                <EventTypeIcon type={et} size={13} />
+                <EventTypeIcon type={et} size={12} />
                 <span>{t.eventTypes[et]}</span>
               </button>
             );
@@ -255,166 +276,211 @@ export function CalendarPanel({
         </div>
       </div>
 
-      {/* Main Content: Calendar Grid or Timeline List */}
+      {/* Main Content: Native Responsive Calendar Grid (NO Horizontal Scroll on H5!) or Timeline List */}
       {viewMode === 'calendar' ? (
-        <div className="overflow-x-auto pb-1">
-          <div className="min-w-[580px] space-y-2">
-            <div className="grid grid-cols-7 gap-2">
-              {t.weekdays.map((w) => (
+        <div className="space-y-1.5">
+          {/* Weekday Headers */}
+          <div className="grid grid-cols-7 gap-1 sm:gap-2">
+            {t.weekdays.map((w) => (
+              <div
+                key={w}
+                className="text-xs font-semibold text-center py-0.5"
+                style={{ color: 'var(--g-muted)' }}
+              >
+                {w}
+              </div>
+            ))}
+          </div>
+
+          {/* 7-Column Responsive Grid */}
+          <div className="grid grid-cols-7 gap-1 sm:gap-2">
+            {cells.map((cell, idx) => {
+              const isToday =
+                cell.day !== null &&
+                todayLocal.year === year &&
+                todayLocal.month === month &&
+                todayLocal.day === cell.day;
+
+              const dayInstances =
+                cell.day !== null
+                  ? instances.filter((inst) => inst.localStart.day === cell.day)
+                  : [];
+
+              const selectedInCell = dayInstances.find(
+                (inst) => inst.instanceId === selectedInstanceId,
+              );
+
+              return (
                 <div
-                  key={w}
-                  className="text-xs font-semibold text-center py-0.5"
-                  style={{ color: 'var(--g-muted)' }}
+                  key={`${year}-${month}-${idx}`}
+                  onClick={() => {
+                    if (window.innerWidth < 640 && dayInstances.length > 0) {
+                      handleMobileDaySelect(dayInstances);
+                    }
+                  }}
+                  className={`min-h-[58px] sm:min-h-[86px] rounded-xl sm:rounded-2xl p-1 sm:p-1.5 flex flex-col gap-1 transition-all ${
+                    dayInstances.length > 0 ? 'cursor-pointer sm:cursor-default' : ''
+                  }`}
+                  style={{
+                    background:
+                      cell.day === null
+                        ? 'var(--g-cell-empty)'
+                        : isToday
+                          ? 'var(--g-today-bg)'
+                          : 'var(--g-card-sub)',
+                    border: `1.5px solid ${
+                      selectedInCell
+                        ? `var(--p-${selectedInCell.event.provider})`
+                        : isToday
+                          ? 'var(--g-today-ring)'
+                          : cell.day !== null
+                            ? 'var(--g-border-soft)'
+                            : 'transparent'
+                    }`,
+                  }}
                 >
-                  {w}
-                </div>
-              ))}
-            </div>
-
-            <div className="grid grid-cols-7 gap-2">
-              {cells.map((cell, idx) => {
-                const isToday =
-                  cell.day !== null &&
-                  todayLocal.year === year &&
-                  todayLocal.month === month &&
-                  todayLocal.day === cell.day;
-
-                const dayInstances =
-                  cell.day !== null
-                    ? instances.filter((inst) => inst.localStart.day === cell.day)
-                    : [];
-
-                const selectedInCell = dayInstances.find(
-                  (inst) => inst.instanceId === selectedInstanceId,
-                );
-
-                return (
-                  <div
-                    key={`${year}-${month}-${idx}`}
-                    className="min-h-[96px] rounded-2xl p-1.5 sm:p-2 flex flex-col gap-1.5 transition-all"
-                    style={{
-                      background:
-                        cell.day === null
-                          ? 'var(--g-cell-empty)'
-                          : isToday
-                            ? 'var(--g-today-bg)'
-                            : 'var(--g-card-sub)',
-                      border: `1.5px solid ${
-                        selectedInCell
-                          ? `var(--p-${selectedInCell.event.provider})`
-                          : isToday
-                            ? 'var(--g-today-ring)'
-                            : cell.day !== null
-                              ? 'var(--g-border-soft)'
-                              : 'transparent'
-                      }`,
-                    }}
-                  >
-                    {cell.day !== null && (
-                      <>
-                        <div className="flex items-center justify-between px-0.5">
-                          <span
-                            className="text-xs font-bold tabular-nums"
-                            style={{
-                              color: isToday
-                                ? 'var(--g-today-ring)'
-                                : dayInstances.length > 0
-                                  ? 'var(--g-text)'
-                                  : 'var(--g-muted)',
-                            }}
-                          >
-                            {cell.day}
-                          </span>
-                          <div className="flex items-center gap-1">
-                            {dayInstances.length > 1 && (
-                              <span
-                                className="text-xs font-mono font-bold px-1 rounded"
-                                style={{
-                                  background: 'var(--g-card-solid)',
-                                  color: 'var(--g-muted)',
-                                  border: '1px solid var(--g-border-soft)',
-                                }}
-                              >
-                                ×{dayInstances.length}
-                              </span>
-                            )}
-                            {isToday && (
-                              <span
-                                className="text-xs font-bold px-1.5 rounded-md"
-                                style={{ background: 'var(--g-today-ring)', color: '#FFFFFF' }}
-                              >
-                                {t.today}
-                              </span>
-                            )}
-                          </div>
+                  {cell.day !== null && (
+                    <>
+                      {/* Day Number Row */}
+                      <div className="flex items-center justify-between px-0.5">
+                        <span
+                          className="text-xs font-bold tabular-nums leading-none"
+                          style={{
+                            color: isToday
+                              ? 'var(--g-today-ring)'
+                              : dayInstances.length > 0
+                                ? 'var(--g-text)'
+                                : 'var(--g-muted)',
+                          }}
+                        >
+                          {cell.day}
+                        </span>
+                        <div className="flex items-center gap-0.5">
+                          {dayInstances.length > 1 && (
+                            <span
+                              className="hidden sm:inline text-xs font-mono font-bold px-1 rounded leading-tight"
+                              style={{
+                                background: 'var(--g-card-solid)',
+                                color: 'var(--g-muted)',
+                                border: '1px solid var(--g-border-soft)',
+                              }}
+                            >
+                              ×{dayInstances.length}
+                            </span>
+                          )}
+                          {isToday && (
+                            <span
+                              className="w-1.5 h-1.5 sm:w-auto sm:h-auto sm:px-1.5 rounded-full sm:rounded-md text-xs font-bold leading-tight"
+                              style={{ background: 'var(--g-today-ring)', color: '#FFFFFF' }}
+                            >
+                              <span className="hidden sm:inline">{t.today}</span>
+                            </span>
+                          )}
                         </div>
+                      </div>
 
-                        {/* Ultra-Minimal Icon-First Stacked Pills */}
-                        <div className="flex flex-col gap-1">
+                      {/* MOBILE (< sm): Compact Provider Logo Chips with Shift Dot — Zero Horizontal Overflow! */}
+                      {dayInstances.length > 0 && (
+                        <div className="flex sm:hidden flex-wrap items-center justify-center gap-1 pt-0.5">
                           {dayInstances.map((inst) => {
                             const { event } = inst;
                             const active = inst.instanceId === selectedInstanceId;
                             const sc = getBehaviorColorVars(event.dateBehavior);
-                            const tooltip = `${PROVIDER_MAP[event.provider].name} · ${t.eventTypes[event.eventType]} · ${t.shiftShort[event.dateBehavior]} (${inst.localStart.timeStr} ${tzOffset})`;
-
                             return (
-                              <button
+                              <span
                                 key={inst.instanceId}
-                                type="button"
-                                onClick={() => onSelectInstance(inst.instanceId)}
-                                title={tooltip}
-                                className="w-full h-7 px-1.5 rounded-xl flex items-center justify-between gap-1 cursor-pointer transition-all hover:scale-[1.03]"
+                                className="relative w-6 h-6 rounded-lg flex items-center justify-center"
                                 style={{
                                   background: active
                                     ? 'var(--g-card-solid)'
                                     : `var(--p-${event.provider}-bg)`,
-                                  border: `1.5px solid ${
+                                  color: `var(--p-${event.provider})`,
+                                  border: `1px solid ${
                                     active
                                       ? `var(--p-${event.provider})`
                                       : `var(--p-${event.provider}-border)`
                                   }`,
-                                  boxShadow: active
-                                    ? `0 0 0 2px var(--p-${event.provider}-bg), var(--g-shadow-sm)`
-                                    : 'none',
                                 }}
                               >
+                                <ProviderLogo provider={event.provider} size={13} />
                                 <span
-                                  className="flex items-center"
-                                  style={{ color: `var(--p-${event.provider})` }}
-                                >
-                                  <ProviderLogo provider={event.provider} size={15} />
-                                </span>
-                                <span className="flex items-center gap-1">
-                                  <span
-                                    className="w-5 h-5 rounded-md flex items-center justify-center"
-                                    style={{ color: `var(--p-${event.provider})` }}
-                                  >
-                                    <EventTypeIcon type={event.eventType} size={13} />
-                                  </span>
-                                  <span
-                                    className="w-5 h-5 rounded-md flex items-center justify-center"
-                                    style={{ background: sc.bg, color: sc.fg }}
-                                  >
-                                    <DateBehaviorIcon behavior={event.dateBehavior} size={12} />
-                                  </span>
-                                </span>
-                              </button>
+                                  className="absolute -bottom-0.5 -right-0.5 w-2 h-2 rounded-full"
+                                  style={{
+                                    background: sc.fg,
+                                    border: '1px solid var(--g-card-solid)',
+                                  }}
+                                />
+                              </span>
                             );
                           })}
                         </div>
-                      </>
-                    )}
-                  </div>
-                );
-              })}
-            </div>
+                      )}
+
+                      {/* DESKTOP (>= sm): Crisp Icon-First Stacked Pills */}
+                      <div className="hidden sm:flex flex-col gap-1">
+                        {dayInstances.map((inst) => {
+                          const { event } = inst;
+                          const active = inst.instanceId === selectedInstanceId;
+                          const sc = getBehaviorColorVars(event.dateBehavior);
+                          const tooltip = `${PROVIDER_MAP[event.provider].name} · ${t.eventTypes[event.eventType]} · ${t.shiftShort[event.dateBehavior]} (${inst.localStart.timeStr} ${tzOffset})`;
+
+                          return (
+                            <button
+                              key={inst.instanceId}
+                              type="button"
+                              onClick={() => onSelectInstance(inst.instanceId)}
+                              title={tooltip}
+                              className="w-full h-7 px-1.5 rounded-xl flex items-center justify-between gap-1 cursor-pointer transition-all hover:scale-[1.03]"
+                              style={{
+                                background: active
+                                  ? 'var(--g-card-solid)'
+                                  : `var(--p-${event.provider}-bg)`,
+                                border: `1.5px solid ${
+                                  active
+                                    ? `var(--p-${event.provider})`
+                                    : `var(--p-${event.provider}-border)`
+                                }`,
+                                boxShadow: active
+                                  ? `0 0 0 2px var(--p-${event.provider}-bg), var(--g-shadow-sm)`
+                                  : 'none',
+                              }}
+                            >
+                              <span
+                                className="flex items-center"
+                                style={{ color: `var(--p-${event.provider})` }}
+                              >
+                                <ProviderLogo provider={event.provider} size={15} />
+                              </span>
+                              <span className="flex items-center gap-1">
+                                <span
+                                  className="w-5 h-5 rounded-md flex items-center justify-center"
+                                  style={{ color: `var(--p-${event.provider})` }}
+                                >
+                                  <EventTypeIcon type={event.eventType} size={13} />
+                                </span>
+                                <span
+                                  className="w-5 h-5 rounded-md flex items-center justify-center"
+                                  style={{ background: sc.bg, color: sc.fg }}
+                                >
+                                  <DateBehaviorIcon behavior={event.dateBehavior} size={12} />
+                                </span>
+                              </span>
+                            </button>
+                          );
+                        })}
+                      </div>
+                    </>
+                  )}
+                </div>
+              );
+            })}
           </div>
         </div>
       ) : (
-        <div className="space-y-2.5">
+        <div className="space-y-2">
           {instances.length === 0 ? (
             <div
-              className="py-12 text-center text-xs rounded-2xl"
+              className="py-10 text-center text-xs rounded-2xl"
               style={{ background: 'var(--g-card-sub)', color: 'var(--g-muted)' }}
             >
               {t.noEventsMonth}
@@ -430,7 +496,7 @@ export function CalendarPanel({
                   key={inst.instanceId}
                   type="button"
                   onClick={() => onSelectInstance(inst.instanceId)}
-                  className="w-full text-left p-3.5 rounded-2xl cursor-pointer transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-3"
+                  className="w-full text-left p-3 rounded-2xl cursor-pointer transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                   style={{
                     background: active ? 'var(--g-card-solid)' : 'var(--g-card-sub)',
                     border: `1.5px solid ${
@@ -438,41 +504,45 @@ export function CalendarPanel({
                     }`,
                   }}
                 >
-                  <div className="flex items-center gap-3 min-w-0">
+                  <div className="flex items-center gap-2.5 min-w-0">
                     <span
-                      className="w-10 h-10 rounded-xl flex items-center justify-center shrink-0"
+                      className="w-9 h-9 rounded-xl flex items-center justify-center shrink-0"
                       style={{
                         background: `var(--p-${event.provider}-bg)`,
                         color: `var(--p-${event.provider})`,
                         border: `1px solid var(--p-${event.provider}-border)`,
                       }}
                     >
-                      <ProviderLogo provider={event.provider} size={20} />
+                      <ProviderLogo provider={event.provider} size={18} />
                     </span>
                     <div className="min-w-0">
-                      <div className="text-sm font-bold truncate">{event.copy[lang].title}</div>
-                      <div className="text-xs mt-0.5 font-mono tabular-nums" style={{ color: 'var(--g-muted)' }}>
-                        {inst.localStart.dateStr} {inst.localStart.timeStr} ({tzOffset}) ·{' '}
-                        {event.plans.join(' / ')}
+                      <div className="text-xs sm:text-sm font-bold truncate">
+                        {event.copy[lang].title}
+                      </div>
+                      <div
+                        className="text-xs mt-0.5 font-mono tabular-nums"
+                        style={{ color: 'var(--g-muted)' }}
+                      >
+                        {inst.localStart.dateStr} {inst.localStart.timeStr} ({tzOffset})
                       </div>
                     </div>
                   </div>
-                  <div className="flex items-center gap-2 shrink-0 flex-wrap">
+                  <div className="flex items-center gap-1.5 shrink-0 flex-wrap">
                     <span
-                      className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg"
+                      className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-lg"
                       style={{
                         background: `var(--p-${event.provider}-bg)`,
                         color: `var(--p-${event.provider})`,
                       }}
                     >
-                      <EventTypeIcon type={event.eventType} size={13} />
+                      <EventTypeIcon type={event.eventType} size={12} />
                       <span>{t.eventTypes[event.eventType]}</span>
                     </span>
                     <span
-                      className="inline-flex items-center gap-1 text-xs font-semibold px-2.5 py-1 rounded-lg"
+                      className="inline-flex items-center gap-1 text-xs font-semibold px-2 py-0.5 rounded-lg"
                       style={{ background: sc.bg, color: sc.fg }}
                     >
-                      <DateBehaviorIcon behavior={event.dateBehavior} size={12} />
+                      <DateBehaviorIcon behavior={event.dateBehavior} size={11} />
                       <span>{t.shiftShort[event.dateBehavior]}</span>
                     </span>
                   </div>
@@ -484,9 +554,12 @@ export function CalendarPanel({
       )}
 
       {/* Footer Actions: Hint + .ics + Submit Intel */}
-      <div className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs" style={{ color: 'var(--g-muted)' }}>
-        <span>💡 {t.tzHint}</span>
-        <div className="flex items-center gap-3">
+      <div
+        className="flex flex-wrap items-center justify-between gap-2 pt-1 text-xs"
+        style={{ color: 'var(--g-muted)' }}
+      >
+        <span className="hidden sm:inline">💡 {t.tzHint}</span>
+        <div className="flex items-center gap-3 w-full sm:w-auto justify-between sm:justify-end">
           <a
             href="./calendar.ics"
             download="ai-reset-calendar.ics"
