@@ -1,3 +1,4 @@
+import type { CSSProperties } from 'react';
 import { useState } from 'react';
 import type { EventType, ProviderId, SupportedLang } from '../../data/schema';
 import type { UITranslations } from '../i18n/translations';
@@ -23,6 +24,7 @@ interface CalendarPanelProps {
   timezone: string;
   year: number;
   month: number;
+  monthNavDir: 'next' | 'prev' | 'none';
   minYear: number;
   minMonth: number;
   viewMode: 'calendar' | 'list';
@@ -54,6 +56,7 @@ export function CalendarPanel({
   timezone,
   year,
   month,
+  monthNavDir,
   minYear,
   minMonth,
   viewMode,
@@ -89,6 +92,15 @@ export function CalendarPanel({
         : dayInstances[0];
     onSelectInstance(nextInst.instanceId);
   };
+
+  const filterPulseKey = `${providerFilter}-${typeFilter}-${timezone}`;
+  const isFilteredSpotlight = providerFilter !== 'all' || typeFilter !== 'all';
+  const monthAnimClass =
+    monthNavDir === 'next'
+      ? 'anim-month-next'
+      : monthNavDir === 'prev'
+        ? 'anim-month-prev'
+        : '';
 
   return (
     <div className="xl:col-span-8 glass-panel rounded-2xl p-3 sm:p-4 space-y-3">
@@ -278,7 +290,7 @@ export function CalendarPanel({
 
       {/* Main Content: Native Responsive Calendar Grid (NO Horizontal Scroll on H5!) or Timeline List */}
       {viewMode === 'calendar' ? (
-        <div className="space-y-1.5">
+        <div key={`${year}-${month}`} className={`space-y-1.5 ${monthAnimClass}`}>
           {/* Weekday Headers */}
           <div className="grid grid-cols-7 gap-1 sm:gap-2">
             {t.weekdays.map((w) => (
@@ -310,9 +322,35 @@ export function CalendarPanel({
                 (inst) => inst.instanceId === selectedInstanceId,
               );
 
+              const spotlightProvider = dayInstances[0]?.event.provider;
+              const cellSpotDelay = cell.day ? `${Math.min(cell.day * 14, 280)}ms` : '0ms';
+              const cellStyle: CSSProperties & { '--spot-glow'?: string } = {
+                background:
+                  cell.day === null
+                    ? 'var(--g-cell-empty)'
+                    : isToday
+                      ? 'var(--g-today-bg)'
+                      : 'var(--g-card-sub)',
+                border: `1.5px solid ${
+                  selectedInCell
+                    ? `var(--p-${selectedInCell.event.provider})`
+                    : isToday
+                      ? 'var(--g-today-ring)'
+                      : cell.day !== null
+                        ? 'var(--g-border-soft)'
+                        : 'transparent'
+                }`,
+                ...(isFilteredSpotlight && spotlightProvider
+                  ? {
+                      '--spot-glow': `var(--p-${spotlightProvider}-border)`,
+                      animationDelay: cellSpotDelay,
+                    }
+                  : {}),
+              };
+
               return (
                 <div
-                  key={`${year}-${month}-${idx}`}
+                  key={`${year}-${month}-${idx}-${isFilteredSpotlight ? filterPulseKey : 'base'}`}
                   onClick={() => {
                     if (window.innerWidth < 640 && dayInstances.length > 0) {
                       handleMobileDaySelect(dayInstances);
@@ -320,24 +358,8 @@ export function CalendarPanel({
                   }}
                   className={`min-h-[58px] sm:min-h-[86px] rounded-xl sm:rounded-2xl p-1 sm:p-1.5 flex flex-col gap-1 transition-all ${
                     dayInstances.length > 0 ? 'cursor-pointer sm:cursor-default' : ''
-                  }`}
-                  style={{
-                    background:
-                      cell.day === null
-                        ? 'var(--g-cell-empty)'
-                        : isToday
-                          ? 'var(--g-today-bg)'
-                          : 'var(--g-card-sub)',
-                    border: `1.5px solid ${
-                      selectedInCell
-                        ? `var(--p-${selectedInCell.event.provider})`
-                        : isToday
-                          ? 'var(--g-today-ring)'
-                          : cell.day !== null
-                            ? 'var(--g-border-soft)'
-                            : 'transparent'
-                    }`,
-                  }}
+                  } ${isFilteredSpotlight && dayInstances.length > 0 ? 'anim-cell-spot' : ''}`}
+                  style={cellStyle}
                 >
                   {cell.day !== null && (
                     <>
@@ -382,15 +404,17 @@ export function CalendarPanel({
                       {/* MOBILE (< sm): Compact Provider Logo Chips with Shift Dot — Zero Horizontal Overflow! */}
                       {dayInstances.length > 0 && (
                         <div className="flex sm:hidden flex-wrap items-center justify-center gap-1 pt-0.5">
-                          {dayInstances.map((inst) => {
+                          {dayInstances.map((inst, evIdx) => {
                             const { event } = inst;
                             const active = inst.instanceId === selectedInstanceId;
                             const sc = getBehaviorColorVars(event.dateBehavior);
+                            const delayMs = `${Math.min((cell.day ?? 0) * 14 + evIdx * 45, 340)}ms`;
                             return (
                               <span
-                                key={inst.instanceId}
-                                className="relative w-6 h-6 rounded-lg flex items-center justify-center"
+                                key={`${inst.instanceId}-${filterPulseKey}`}
+                                className="anim-pill-pop relative w-6 h-6 rounded-lg flex items-center justify-center transition-transform active:scale-90"
                                 style={{
+                                  animationDelay: delayMs,
                                   background: active
                                     ? 'var(--g-card-solid)'
                                     : `var(--p-${event.provider}-bg)`,
@@ -416,22 +440,24 @@ export function CalendarPanel({
                         </div>
                       )}
 
-                      {/* DESKTOP (>= sm): Crisp Icon-First Stacked Pills */}
+                      {/* DESKTOP (>= sm): Crisp Icon-First Stacked Pills with Staggered Ripple Animation */}
                       <div className="hidden sm:flex flex-col gap-1">
-                        {dayInstances.map((inst) => {
+                        {dayInstances.map((inst, evIdx) => {
                           const { event } = inst;
                           const active = inst.instanceId === selectedInstanceId;
                           const sc = getBehaviorColorVars(event.dateBehavior);
                           const tooltip = `${PROVIDER_MAP[event.provider].name} · ${t.eventTypes[event.eventType]} · ${t.shiftShort[event.dateBehavior]} (${inst.localStart.timeStr} ${tzOffset})`;
+                          const delayMs = `${Math.min((cell.day ?? 0) * 14 + evIdx * 55, 360)}ms`;
 
                           return (
                             <button
-                              key={inst.instanceId}
+                              key={`${inst.instanceId}-${filterPulseKey}`}
                               type="button"
                               onClick={() => onSelectInstance(inst.instanceId)}
                               title={tooltip}
-                              className="w-full h-7 px-1.5 rounded-xl flex items-center justify-between gap-1 cursor-pointer transition-all hover:scale-[1.03]"
+                              className="anim-pill-pop event-pill-interactive w-full h-7 px-1.5 rounded-xl flex items-center justify-between gap-1 cursor-pointer"
                               style={{
+                                animationDelay: delayMs,
                                 background: active
                                   ? 'var(--g-card-solid)'
                                   : `var(--p-${event.provider}-bg)`,
@@ -446,7 +472,7 @@ export function CalendarPanel({
                               }}
                             >
                               <span
-                                className="flex items-center"
+                                className="provider-logo-wrap flex items-center"
                                 style={{ color: `var(--p-${event.provider})` }}
                               >
                                 <ProviderLogo provider={event.provider} size={15} />
@@ -477,7 +503,7 @@ export function CalendarPanel({
           </div>
         </div>
       ) : (
-        <div className="space-y-2">
+        <div key={`list-${year}-${month}-${filterPulseKey}`} className="space-y-2">
           {instances.length === 0 ? (
             <div
               className="py-10 text-center text-xs rounded-2xl"
@@ -486,7 +512,7 @@ export function CalendarPanel({
               {t.noEventsMonth}
             </div>
           ) : (
-            instances.map((inst) => {
+            instances.map((inst, idx) => {
               const { event } = inst;
               const active = inst.instanceId === selectedInstanceId;
               const sc = getBehaviorColorVars(event.dateBehavior);
@@ -496,8 +522,9 @@ export function CalendarPanel({
                   key={inst.instanceId}
                   type="button"
                   onClick={() => onSelectInstance(inst.instanceId)}
-                  className="w-full text-left p-3 rounded-2xl cursor-pointer transition-all flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
+                  className="anim-pill-pop event-pill-interactive w-full text-left p-3 rounded-2xl cursor-pointer flex flex-col sm:flex-row sm:items-center justify-between gap-2.5"
                   style={{
+                    animationDelay: `${Math.min(idx * 35, 320)}ms`,
                     background: active ? 'var(--g-card-solid)' : 'var(--g-card-sub)',
                     border: `1.5px solid ${
                       active ? `var(--p-${event.provider})` : 'var(--g-border-soft)'
