@@ -407,6 +407,7 @@ export function CalendarPanel({
                           {dayInstances.map((inst, evIdx) => {
                             const { event } = inst;
                             const active = inst.instanceId === selectedInstanceId;
+                            const isUpcoming = event.status === 'upcoming';
                             const sc = getBehaviorColorVars(event.dateBehavior);
                             const delayMs = `${Math.min((cell.day ?? 0) * 14 + evIdx * 45, 340)}ms`;
                             return (
@@ -415,11 +416,12 @@ export function CalendarPanel({
                                 className="anim-pill-pop relative w-6 h-6 rounded-lg flex items-center justify-center transition-transform active:scale-90"
                                 style={{
                                   animationDelay: delayMs,
+                                  opacity: isUpcoming && !active ? 0.82 : 1,
                                   background: active
                                     ? 'var(--g-card-solid)'
                                     : `var(--p-${event.provider}-bg)`,
                                   color: `var(--p-${event.provider})`,
-                                  border: `1px solid ${
+                                  border: `1px ${isUpcoming ? 'dashed' : 'solid'} ${
                                     active
                                       ? `var(--p-${event.provider})`
                                       : `var(--p-${event.provider}-border)`
@@ -445,8 +447,12 @@ export function CalendarPanel({
                         {dayInstances.map((inst, evIdx) => {
                           const { event } = inst;
                           const active = inst.instanceId === selectedInstanceId;
+                          const isUpcoming = event.status === 'upcoming';
                           const sc = getBehaviorColorVars(event.dateBehavior);
-                          const tooltip = `${PROVIDER_MAP[event.provider].name} · ${t.eventTypes[event.eventType]} · ${t.shiftShort[event.dateBehavior]} (${inst.localStart.timeStr} ${tzOffset})`;
+                          const timeHint = event.timeTbd
+                            ? t.timeTbdLabel
+                            : `${inst.localStart.timeStr} ${tzOffset}`;
+                          const tooltip = `${isUpcoming ? `[${t.status.upcoming}] ` : ''}${PROVIDER_MAP[event.provider].name} · ${t.eventTypes[event.eventType]} · ${t.shiftShort[event.dateBehavior]} (${timeHint})`;
                           const delayMs = `${Math.min((cell.day ?? 0) * 14 + evIdx * 55, 360)}ms`;
 
                           return (
@@ -458,10 +464,11 @@ export function CalendarPanel({
                               className="anim-pill-pop event-pill-interactive w-full h-7 px-1.5 rounded-xl flex items-center justify-between gap-1 cursor-pointer"
                               style={{
                                 animationDelay: delayMs,
+                                opacity: isUpcoming && !active ? 0.85 : 1,
                                 background: active
                                   ? 'var(--g-card-solid)'
                                   : `var(--p-${event.provider}-bg)`,
-                                border: `1.5px solid ${
+                                border: `1.5px ${isUpcoming ? 'dashed' : 'solid'} ${
                                   active
                                     ? `var(--p-${event.provider})`
                                     : `var(--p-${event.provider}-border)`
@@ -526,7 +533,7 @@ export function CalendarPanel({
                   style={{
                     animationDelay: `${Math.min(idx * 35, 320)}ms`,
                     background: active ? 'var(--g-card-solid)' : 'var(--g-card-sub)',
-                    border: `1.5px solid ${
+                    border: `1.5px ${event.status === 'upcoming' ? 'dashed' : 'solid'} ${
                       active ? `var(--p-${event.provider})` : 'var(--g-border-soft)'
                     }`,
                   }}
@@ -537,20 +544,30 @@ export function CalendarPanel({
                       style={{
                         background: `var(--p-${event.provider}-bg)`,
                         color: `var(--p-${event.provider})`,
-                        border: `1px solid var(--p-${event.provider}-border)`,
+                        border: `1px ${event.status === 'upcoming' ? 'dashed' : 'solid'} var(--p-${event.provider}-border)`,
                       }}
                     >
                       <ProviderLogo provider={event.provider} size={18} />
                     </span>
                     <div className="min-w-0">
-                      <div className="text-xs sm:text-sm font-bold truncate">
-                        {event.copy[lang].title}
+                      <div className="text-xs sm:text-sm font-bold truncate flex items-center gap-1.5">
+                        {event.status === 'upcoming' && (
+                          <span
+                            className="text-xs px-1.5 py-0.5 rounded font-semibold shrink-0"
+                            style={{ background: 'var(--s-recurring-bg)', color: 'var(--s-recurring-fg)' }}
+                          >
+                            ⏳ {t.status.upcoming}
+                          </span>
+                        )}
+                        <span className="truncate">{event.copy[lang].title}</span>
                       </div>
                       <div
                         className="text-xs mt-0.5 font-mono tabular-nums"
                         style={{ color: 'var(--g-muted)' }}
                       >
-                        {inst.localStart.dateStr} {inst.localStart.timeStr} ({tzOffset})
+                        {event.timeTbd
+                          ? `${inst.localStart.dateStr} · ${t.timeTbdLabel}`
+                          : `${inst.localStart.dateStr} ${inst.localStart.timeStr} (${tzOffset})`}
                       </div>
                     </div>
                   </div>

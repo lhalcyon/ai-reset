@@ -140,8 +140,11 @@ export function getMonthInstances(
   const daysInMonth = new Date(Date.UTC(year, month, 0)).getUTCDate();
 
   for (const ev of events) {
-    const localStart = parseInTimezone(ev.startAtUtc, tz);
     const utcStart = parseInTimezone(ev.startAtUtc, 'UTC');
+    // For timeTbd events (exact time not announced yet), lock calendar day to UTC date across all timezones
+    const localStart = ev.timeTbd
+      ? { ...utcStart, timeStr: 'TBD' }
+      : parseInTimezone(ev.startAtUtc, tz);
     const localExpires = ev.expiresAtUtc ? parseInTimezone(ev.expiresAtUtc, tz) : null;
 
     if (ev.recurrence && ev.recurrence.frequency === 'weekly' && ev.recurrence.byWeekday?.length) {

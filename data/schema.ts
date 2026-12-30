@@ -31,6 +31,9 @@ export type TriggerType = z.infer<typeof TriggerTypeSchema>;
 export const VerificationSchema = z.enum(['official', 'community', 'baseline']);
 export type Verification = z.infer<typeof VerificationSchema>;
 
+export const EventStatusSchema = z.enum(['confirmed', 'upcoming']);
+export type EventStatus = z.infer<typeof EventStatusSchema>;
+
 export const ConsumptionOrderSchema = z.enum([
   'prioritize_bonus',
   'after_base',
@@ -59,6 +62,8 @@ export const CalendarEventSchema = z.object({
   dateBehavior: DateBehaviorSchema,
   trigger: TriggerTypeSchema,
   verification: VerificationSchema,
+  status: EventStatusSchema.optional().default('confirmed'),
+  timeTbd: z.boolean().optional().default(false),
   startAtUtc: z.string().datetime(),
   endAtUtc: z.string().datetime().nullable().optional(),
   expiresAtUtc: z.string().datetime().nullable().optional(),

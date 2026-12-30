@@ -28,6 +28,13 @@ function formatIcsUtc(iso: string): string {
   );
 }
 
+function formatIcsDateOnly(iso: string, addDays = 0): string {
+  const d = new Date(iso);
+  d.setUTCDate(d.getUTCDate() + addDays);
+  const pad = (n: number) => String(n).padStart(2, '0');
+  return `${d.getUTCFullYear()}${pad(d.getUTCMonth() + 1)}${pad(d.getUTCDate())}`;
+}
+
 function escapeIcsText(text: string): string {
   return text
     .replace(/\\/g, '\\\\')
@@ -50,19 +57,11 @@ function buildIcs(events: CalendarEvent[], calName: string): string {
   const dtstamp = formatIcsUtc(new Date().toISOString());
 
   for (const ev of events) {
-    const startUtc = formatIcsUtc(ev.startAtUtc);
-    const hasRecurrence = Boolean(
-      ev.recurrence && ev.recurrence.frequency === 'weekly' && ev.recurrence.byWeekday?.length,
-    );
-    const endDate = hasRecurrence
-      ? new Date(new Date(ev.startAtUtc).getTime() + 24 * 60 * 60 * 1000)
-      : ev.endAtUtc
-        ? new Date(ev.endAtUtc)
-        : new Date(new Date(ev.startAtUtc).getTime() + 60 * 60 * 1000);
-    const endUtc = formatIcsUtc(endDate.toISOString());
-
-    const summary = `[${PROVIDER_NAMES[ev.provider]}] ${ev.copy['zh-CN'].title} / ${ev.copy.en.title}`;
+    const isUpcoming = ev.status === 'upcoming';
+    const upcomingPrefix = isUpcoming ? '[Upcoming] ' : '';
+    const summary = `${upcomingPrefix}[${PROVIDER_NAMES[ev.provider]}] ${ev.copy['zh-CN'].title} / ${ev.copy.en.title}`;
     const descParts = [
+      ev.timeTbd ? 'Time TBD (will auto-update once exact time lands) / 具体时间待定' : '',
       ev.copy['zh-CN'].summary,
       ev.copy['zh-CN'].shiftNote,
       '---',
@@ -76,8 +75,25 @@ function buildIcs(events: CalendarEvent[], calName: string): string {
     lines.push('BEGIN:VEVENT');
     lines.push(`UID:${ev.id}@resetpulse.github.io`);
     lines.push(`DTSTAMP:${dtstamp}`);
-    lines.push(`DTSTART:${startUtc}`);
-    lines.push(`DTEND:${endUtc}`);
+
+    if (ev.timeTbd) {
+      lines.push(`DTSTART;VALUE=DATE:${formatIcsDateOnly(ev.startAtUtc, 0)}`);
+      lines.push(`DTEND;VALUE=DATE:${formatIcsDateOnly(ev.startAtUtc, 1)}`);
+    } else {
+      const startUtc = formatIcsUtc(ev.startAtUtc);
+      const hasRecurrence = Boolean(
+        ev.recurrence && ev.recurrence.frequency === 'weekly' && ev.recurrence.byWeekday?.length,
+      );
+      const endDate = hasRecurrence
+        ? new Date(new Date(ev.startAtUtc).getTime() + 24 * 60 * 60 * 1000)
+        : ev.endAtUtc
+          ? new Date(ev.endAtUtc)
+          : new Date(new Date(ev.startAtUtc).getTime() + 60 * 60 * 1000);
+      const endUtc = formatIcsUtc(endDate.toISOString());
+      lines.push(`DTSTART:${startUtc}`);
+      lines.push(`DTEND:${endUtc}`);
+    }
+
     if (ev.recurrence && ev.recurrence.frequency === 'weekly' && ev.recurrence.byWeekday?.length) {
       const byDay = ev.recurrence.byWeekday.map((d) => ICS_WEEKDAYS[d]).join(',');
       const until = ev.recurrence.untilUtc ? `;UNTIL=${formatIcsUtc(ev.recurrence.untilUtc)}` : '';

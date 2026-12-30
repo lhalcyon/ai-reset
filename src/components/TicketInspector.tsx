@@ -97,12 +97,22 @@ export function TicketInspector({
             <ProviderLogo provider={event.provider} size={17} />
             <span>{PROVIDER_MAP[event.provider].name}</span>
           </div>
-          <span
-            className="text-xs font-semibold px-2.5 py-1 rounded-full"
-            style={{ background: 'var(--g-card-solid)', color: 'var(--g-text)' }}
-          >
-            {t.verify[event.verification]}
-          </span>
+          <div className="flex items-center gap-1.5 flex-wrap justify-end">
+            {event.status === 'upcoming' && (
+              <span
+                className="text-xs font-bold px-2.5 py-1 rounded-full"
+                style={{ background: 'var(--s-recurring-bg)', color: 'var(--s-recurring-fg)' }}
+              >
+                ⏳ {t.status.upcoming}
+              </span>
+            )}
+            <span
+              className="text-xs font-semibold px-2.5 py-1 rounded-full"
+              style={{ background: 'var(--g-card-solid)', color: 'var(--g-text)' }}
+            >
+              {t.verify[event.verification]}
+            </span>
+          </div>
         </div>
 
         <h3 className="text-base font-bold leading-snug">{copy.title}</h3>
@@ -165,16 +175,32 @@ export function TicketInspector({
         >
           <div className="flex items-center justify-between gap-2">
             <span style={{ color: 'var(--g-muted)' }}>{t.labels.localTime}</span>
-            <span className="font-mono font-bold tabular-nums" style={{ color: 'var(--g-text)' }}>
-              {selected.localStart.dateStr} {selected.localStart.timeStr} ({tzOffset})
+            <span className="font-mono font-bold tabular-nums text-right" style={{ color: 'var(--g-text)' }}>
+              {event.timeTbd
+                ? `${selected.localStart.dateStr} · ${t.timeTbdLabel}`
+                : `${selected.localStart.dateStr} ${selected.localStart.timeStr} (${tzOffset})`}
             </span>
           </div>
           <div className="flex items-center justify-between gap-2">
             <span style={{ color: 'var(--g-muted)' }}>{t.labels.utcTime}</span>
             <span className="font-mono tabular-nums" style={{ color: 'var(--g-muted)' }}>
-              {selected.utcStart.dateStr} {selected.utcStart.timeStr} UTC
+              {event.timeTbd
+                ? `${selected.utcStart.dateStr} · TBD`
+                : `${selected.utcStart.dateStr} ${selected.utcStart.timeStr} UTC`}
             </span>
           </div>
+
+          {event.status === 'upcoming' && (
+            <div
+              className="rounded-lg px-2.5 py-2 text-xs leading-relaxed"
+              style={{
+                background: 'var(--s-recurring-bg)',
+                color: 'var(--s-recurring-fg)',
+              }}
+            >
+              ⏳ {t.upcomingAutoUpdateHint}
+            </div>
+          )}
 
           {event.recurrence?.windowLabel?.[lang] && (
             <div className="flex items-center justify-between gap-2">

@@ -39,6 +39,9 @@ export interface UITranslations {
   shiftFull: Record<DateBehavior, string>;
   trigger: { auto: string; manual: string };
   verify: Record<Verification, string>;
+  status: { confirmed: string; upcoming: string };
+  timeTbdLabel: string;
+  upcomingAutoUpdateHint: string;
   consumption: Record<ConsumptionOrder, string>;
   labels: {
     legendMode: string;
@@ -130,6 +133,9 @@ export const TRANSLATIONS: Record<SupportedLang, UITranslations> = {
     },
     trigger: { auto: '自动生效', manual: '需手动领取 / 激活' },
     verify: { official: '官方公告', community: '社区实测', baseline: '26.12 初始基准' },
+    status: { confirmed: '已落地', upcoming: '预告待定' },
+    timeTbdLabel: '具体时间待定 (TBD)',
+    upcomingAutoUpdateHint: '未来预告：云端每小时巡检会在官方落地具体时间后自动修正并刷新日历。',
     consumption: {
       prioritize_bonus: '优先消耗福利池',
       after_base: '基础额度用完后扣减',
@@ -224,6 +230,9 @@ export const TRANSLATIONS: Record<SupportedLang, UITranslations> = {
     },
     trigger: { auto: '自動生效', manual: '需手動領取 / 啟用' },
     verify: { official: '官方公告', community: '社群實測', baseline: '26.12 初始基準' },
+    status: { confirmed: '已落地', upcoming: '預告待定' },
+    timeTbdLabel: '具體時間待定 (TBD)',
+    upcomingAutoUpdateHint: '未來預告：雲端每小時巡檢會在官方落地具體時間後自動修正並更新日曆。',
     consumption: {
       prioritize_bonus: '優先消耗福利池',
       after_base: '基礎額度用完後扣減',
@@ -318,6 +327,9 @@ export const TRANSLATIONS: Record<SupportedLang, UITranslations> = {
     },
     trigger: { auto: 'Auto Applied', manual: 'Manual Claim / Activate' },
     verify: { official: 'Official', community: 'Community Verified', baseline: '2026-12 Baseline' },
+    status: { confirmed: 'Confirmed', upcoming: 'Upcoming' },
+    timeTbdLabel: 'Exact time TBD',
+    upcomingAutoUpdateHint: 'Upcoming announcement: Hourly cloud sync will automatically update the exact time once it lands.',
     consumption: {
       prioritize_bonus: 'Consumes bonus pool first',
       after_base: 'Applies after base quota runs out',
@@ -412,6 +424,9 @@ export const TRANSLATIONS: Record<SupportedLang, UITranslations> = {
     },
     trigger: { auto: '自動適用', manual: '手動受取 / アクティベート' },
     verify: { official: '公式発表', community: 'コミュニティ確認', baseline: '2026-12 初期基準' },
+    status: { confirmed: '実施済み', upcoming: '予告・予定' },
+    timeTbdLabel: '時刻未定 (TBD)',
+    upcomingAutoUpdateHint: '事前予告：実施時刻が確定次第、1時間ごとの自動同期で正確な時刻へ自動更新されます。',
     consumption: {
       prioritize_bonus: '特典枠を優先消費',
       after_base: '基本枠の消化後に適用',

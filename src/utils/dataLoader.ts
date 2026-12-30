@@ -22,6 +22,13 @@ export const PROVIDER_MAP: Record<ProviderId, ProviderInfo> = PROVIDERS.reduce(
 export const ALL_EVENTS: CalendarEvent[] = Object.values(monthlyModules)
   .filter((mod) => mod && mod.month >= META.trackingStartMonth)
   .flatMap((mod) => mod.events)
+  .map((ev) => ({
+    ...ev,
+    status: ev.status ?? 'confirmed',
+    timeTbd: ev.timeTbd ?? false,
+    consumptionOrder: ev.consumptionOrder ?? 'not_applicable',
+    sources: ev.sources ?? [],
+  }))
   .sort((a, b) => new Date(a.startAtUtc).getTime() - new Date(b.startAtUtc).getTime());
 
 export interface CumulativeStats {

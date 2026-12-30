@@ -296,6 +296,7 @@ async function collectTrustedFeeds(config: SourcesConfig): Promise<RawFeedItem[]
 function buildExtractionPrompt(
   candidates: RawFeedItem[],
   existingIds: string[],
+  pendingUpcoming: Array<{ id: string; provider: ProviderId; startAtUtc: string; title: string; timeTbd: boolean }>,
   trustedHandles: string[],
 ): string {
   const searchNote =
@@ -306,20 +307,29 @@ function buildExtractionPrompt(
   return `You are a strict automated curator for "ResetPulse" (AI Big-3 Reset & Perk Calendar for OpenAI, Anthropic, and Google).
 ${searchNote}
 
-Extract ONLY genuine, confirmed quota resets, manual reset cards/vouchers, multiplier boosts (e.g. 2x off-peak/weekend), bonus credit drops, zero-burn promo unlocks, or major reset-cycle policy changes occurring on or after 2026-12-01.
-Skip duplicates of existing IDs: ${JSON.stringify(existingIds.slice(-40))}
-Skip general product launches or outages that do NOT mention a quota reset, reset card, credit/multiplier perk, or reset-cycle rule change.
+Extract ONLY genuine, confirmed OR officially announced UPCOMING quota resets, manual reset cards/vouchers, multiplier boosts (e.g. 2x off-peak/weekend), bonus credit drops, zero-burn promo unlocks, or major reset-cycle policy changes occurring on or after 2026-12-01.
+
+FUTURE / UPCOMING & IN-PLACE UPDATE RULES:
+1. If a lead/official source announces a future reset (e.g. "we will reset in 3 days, exact time TBD"), set "status": "upcoming" and "timeTbd": true (use "YYYY-MM-DDT12:00:00Z" as startAtUtc when the exact time is not stated).
+2. Check the Pending Upcoming Events list below. If a new candidate CONFIRMS the exact landing time or updates/reschedules one of those pending events, include "updatesId": "<that pending event's id>", set "status": "confirmed" (when landed) and "timeTbd": false (when exact time is now known), and provide the updated startAtUtc and source URL.
+3. Skip duplicates of already-confirmed IDs: ${JSON.stringify(existingIds.slice(-40))}
+
+Pending Upcoming / TBD Events (eligible for in-place update via "updatesId"):
+${JSON.stringify(pendingUpcoming, null, 2)}
 
 Return STRICT valid JSON:
 {
   "events": [
     {
+      "updatesId": "optional existing upcoming event id to update in-place, or null",
       "id": "provider-YYYY-MM-DD-short-slug",
       "provider": "openai" | "anthropic" | "google",
       "eventType": "quota_reset" | "reset_card" | "multiplier_boost" | "bonus_credit" | "promo_unlock" | "policy_change",
       "dateBehavior": "fixed" | "shifted" | "rolling" | "recurring" | "one_time",
       "trigger": "auto" | "manual",
       "verification": "official",
+      "status": "confirmed" | "upcoming",
+      "timeTbd": false,
       "startAtUtc": "ISO-8601 UTC datetime",
       "endAtUtc": "ISO-8601 UTC datetime or null",
       "expiresAtUtc": "ISO-8601 UTC datetime or null",
@@ -404,18 +414,23 @@ function extractJsonBlock(raw: string): string {
   return fenced ? fenced[1].trim() : trimmed;
 }
 
-function loadExistingEvents(): { mapByMonth: Map<string, CalendarEvent[]>; allIds: Set<string> } {
+function loadExistingEvents(): {
+  mapByMonth: Map<string, CalendarEvent[]>;
+  eventById: Map<string, { month: string; event: CalendarEvent }>;
+} {
   const mapByMonth = new Map<string, CalendarEvent[]>();
-  const allIds = new Set<string>();
+  const eventById = new Map<string, { month: string; event: CalendarEvent }>();
   const files = fs.readdirSync(EVENTS_DIR).filter((f) => f.endsWith('.json'));
   for (const file of files) {
     const parsed = MonthlyEventsFileSchema.parse(
       JSON.parse(fs.readFileSync(path.join(EVENTS_DIR, file), 'utf-8')),
     );
     mapByMonth.set(parsed.month, parsed.events);
-    for (const ev of parsed.events) allIds.add(ev.id);
+    for (const ev of parsed.events) {
+      eventById.set(ev.id, { month: parsed.month, event: ev });
+    }
   }
-  return { mapByMonth, allIds };
+  return { mapByMonth, eventById };
 }
 
 async function main(): Promise<void> {
@@ -428,7 +443,7 @@ async function main(): Promise<void> {
 
   const cache = loadCache();
   const seenSet = new Set(cache.seenIds);
-  const { mapByMonth, allIds } = loadExistingEvents();
+  const { mapByMonth, eventById } = loadExistingEvents();
 
   console.log(`🔎 Checking ${totalMonitored} strictly allowlisted official & leadership sources...`);
   const rawItems = await collectTrustedFeeds(sourcesConfig);
@@ -451,11 +466,25 @@ async function main(): Promise<void> {
 
   let engineUsed = 'none (0 new official items)';
   const addedEvents: CalendarEvent[] = [];
+  const updatedEvents: CalendarEvent[] = [];
 
   if (newRelevantItems.length > 0 || process.env.ENABLE_GEMINI_SEARCH === 'true') {
     const batch = newRelevantItems.slice(0, 15);
     const trustedHandles = sourcesConfig.trustedXAccounts.map((a) => `@${a.handle}`);
-    const prompt = buildExtractionPrompt(batch, Array.from(allIds), trustedHandles);
+    const confirmedIds = Array.from(eventById.values())
+      .filter((x) => x.event.status !== 'upcoming' && !x.event.timeTbd)
+      .map((x) => x.event.id);
+    const pendingUpcoming = Array.from(eventById.values())
+      .filter((x) => x.event.status === 'upcoming' || x.event.timeTbd)
+      .map((x) => ({
+        id: x.event.id,
+        provider: x.event.provider,
+        startAtUtc: x.event.startAtUtc,
+        title: x.event.copy.en.title,
+        timeTbd: x.event.timeTbd,
+      }));
+
+    const prompt = buildExtractionPrompt(batch, confirmedIds, pendingUpcoming, trustedHandles);
 
     let rawOutput = '{"events":[]}';
     if (process.env.GEMINI_API_KEY) {
@@ -474,25 +503,67 @@ async function main(): Promise<void> {
     }
 
     try {
-      const parsedPayload = JSON.parse(extractJsonBlock(rawOutput)) as { events?: unknown[] };
-      for (const candidate of parsedPayload.events ?? []) {
-        const validated = CalendarEventSchema.safeParse(candidate);
+      const parsedPayload = JSON.parse(extractJsonBlock(rawOutput)) as {
+        events?: Array<Record<string, unknown>>;
+      };
+      for (const rawCandidate of parsedPayload.events ?? []) {
+        const updatesId =
+          typeof rawCandidate.updatesId === 'string' && rawCandidate.updatesId.trim()
+            ? rawCandidate.updatesId.trim()
+            : null;
+        const { updatesId: _ignored, ...candidateWithoutMeta } = rawCandidate;
+        void _ignored;
+
+        const validated = CalendarEventSchema.safeParse(candidateWithoutMeta);
         if (!validated.success) {
           console.warn('⚠️ Skipped invalid extracted event:', validated.error.issues[0]?.message);
           continue;
         }
         const ev = validated.data;
-        if (allIds.has(ev.id)) continue;
         if (new Date(ev.startAtUtc).getTime() < TRACKING_START_UTC) continue;
         if (ev.sources.length === 0) continue;
 
-        const ym = ev.startAtUtc.slice(0, 7);
-        const list = mapByMonth.get(ym) ?? [];
-        list.push(ev);
-        list.sort((a, b) => new Date(a.startAtUtc).getTime() - new Date(b.startAtUtc).getTime());
-        mapByMonth.set(ym, list);
-        allIds.add(ev.id);
-        addedEvents.push(ev);
+        // Check if this updates an existing upcoming/TBD event in-place
+        const targetId = updatesId || (eventById.has(ev.id) ? ev.id : null);
+        const existingRecord = targetId ? eventById.get(targetId) : undefined;
+
+        if (existingRecord) {
+          const canUpdateInPlace =
+            existingRecord.event.status === 'upcoming' || existingRecord.event.timeTbd;
+          if (!canUpdateInPlace) continue; // Do not overwrite already confirmed historical events
+
+          // Remove old record from its previous month bucket (handles cross-month reschedules cleanly)
+          const oldList = mapByMonth.get(existingRecord.month) ?? [];
+          mapByMonth.set(
+            existingRecord.month,
+            oldList.filter((item) => item.id !== existingRecord.event.id),
+          );
+          eventById.delete(existingRecord.event.id);
+
+          // Preserve stable ID + merge unique sources (keep both teaser & confirmation links!)
+          const mergedEvent: CalendarEvent = {
+            ...ev,
+            id: existingRecord.event.id,
+            sources: Array.from(new Set([...existingRecord.event.sources, ...ev.sources])),
+          };
+          const nextYm = mergedEvent.startAtUtc.slice(0, 7);
+          const nextList = mapByMonth.get(nextYm) ?? [];
+          nextList.push(mergedEvent);
+          nextList.sort(
+            (a, b) => new Date(a.startAtUtc).getTime() - new Date(b.startAtUtc).getTime(),
+          );
+          mapByMonth.set(nextYm, nextList);
+          eventById.set(mergedEvent.id, { month: nextYm, event: mergedEvent });
+          updatedEvents.push(mergedEvent);
+        } else {
+          const ym = ev.startAtUtc.slice(0, 7);
+          const list = mapByMonth.get(ym) ?? [];
+          list.push(ev);
+          list.sort((a, b) => new Date(a.startAtUtc).getTime() - new Date(b.startAtUtc).getTime());
+          mapByMonth.set(ym, list);
+          eventById.set(ev.id, { month: ym, event: ev });
+          addedEvents.push(ev);
+        }
       }
     } catch (err) {
       console.error('❌ Failed to parse AI extraction JSON:', err);
@@ -501,7 +572,8 @@ async function main(): Promise<void> {
     console.log('✨ No new official reset/perk announcements detected (0 LLM calls used).');
   }
 
-  if (addedEvents.length > 0) {
+  const totalChanged = addedEvents.length + updatedEvents.length;
+  if (totalChanged > 0) {
     for (const [ym, events] of mapByMonth.entries()) {
       const filePath = path.join(EVENTS_DIR, `${ym}.json`);
       fs.writeFileSync(filePath, JSON.stringify({ month: ym, events }, null, 2) + '\n', 'utf-8');
@@ -510,7 +582,7 @@ async function main(): Promise<void> {
 
   const now = new Date();
   const isMonthlyHeartbeat = now.getUTCDate() === 1 && now.getUTCHours() === 0;
-  if (addedEvents.length > 0 || isMonthlyHeartbeat || process.env.FORCE_META_UPDATE === 'true') {
+  if (totalChanged > 0 || isMonthlyHeartbeat || process.env.FORCE_META_UPDATE === 'true') {
     saveCache(cache);
     const meta = JSON.parse(fs.readFileSync(META_PATH, 'utf-8')) as MetaInfo;
     meta.lastSyncedAtUtc = now.toISOString();
@@ -519,20 +591,24 @@ async function main(): Promise<void> {
     fs.writeFileSync(META_PATH, JSON.stringify(meta, null, 2) + '\n', 'utf-8');
   }
 
-  if (addedEvents.length > 0) {
+  if (totalChanged > 0) {
     const summaryLines = [
-      `## 🔄 ResetPulse Auto-Sync (${addedEvents.length} verified official event${addedEvents.length > 1 ? 's' : ''})`,
+      `## 🔄 ResetPulse Auto-Sync (${addedEvents.length} added, ${updatedEvents.length} updated)`,
       '',
       `- **Engine**: \`${engineUsed}\``,
       `- **Synced at**: \`${now.toISOString()}\``,
       '',
       ...addedEvents.map(
         (ev) =>
-          `- **[${ev.provider.toUpperCase()}]** \`${ev.eventType}\` · \`${ev.dateBehavior}\` — ${ev.copy['zh-CN'].title} ([Source](${ev.sources[0]}))`,
+          `- **[NEW · ${ev.provider.toUpperCase()}]** \`${ev.status}${ev.timeTbd ? '/TBD' : ''}\` · \`${ev.eventType}\` — ${ev.copy['zh-CN'].title} ([Source](${ev.sources[0]}))`,
+      ),
+      ...updatedEvents.map(
+        (ev) =>
+          `- **[UPDATED · ${ev.provider.toUpperCase()}]** \`${ev.status}${ev.timeTbd ? '/TBD' : ''}\` · \`${ev.startAtUtc}\` — ${ev.copy['zh-CN'].title} ([Source](${ev.sources[ev.sources.length - 1]}))`,
       ),
     ];
     fs.writeFileSync(path.join(ROOT, 'SYNC_SUMMARY.md'), summaryLines.join('\n') + '\n', 'utf-8');
-    console.log(`✅ Added ${addedEvents.length} validated official event(s).`);
+    console.log(`✅ Synced: ${addedEvents.length} added, ${updatedEvents.length} updated.`);
   }
 }
 
