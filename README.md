@@ -25,18 +25,17 @@
 进入仓库 `Settings → Pages → Build and deployment → Source`，选择 **GitHub Actions**。
 推送到 `main` 分支后，`.github/workflows/deploy.yml` 会自动校验数据、生成 `.ics` 并发布站点。
 
-### 3. 开启每小时云端自动巡检（\$0，不用开电脑）
-进入仓库 `Settings → Actions → General → Workflow permissions`，勾选：
-- **Read and write permissions**
-- **Allow GitHub Actions to create and approve pull requests**
+### 3. 全自动云端每小时巡检与上线（\$0，不用开电脑，不用点 Merge）
+进入仓库 `Settings → Actions → General → Workflow permissions`，确认已开启 **Read and write permissions**（我们已采用**纯官方 + 核心负责人白名单**数据源，不再抓取陌生人论坛贴，因此默认全自动提交并触发 GitHub Pages 重新部署）。
 
-之后 `.github/workflows/sync-radar.yml` 会**每 1 小时自动在云端运行**：
-- **默认零配置（方案 A-2）**：直接复用仓库自带的 `GITHUB_TOKEN` 调用 **GitHub Models 免费层**，不花钱、不绑卡、无需任何外部 API Key；没抓到疑似新动态时 0 次模型调用直接退出。
-- **可选升级（Gemini API / 联网搜索）**：
-  - 如想改用 Gemini API，在 `Settings → Secrets and variables → Actions → Secrets` 添加 `GEMINI_API_KEY`。
-  - 如绑了结算账号并想启用 Gemini 原生 Google Search Grounding，在 `Variables` 添加 `ENABLE_GEMINI_SEARCH=true`。
-- **合并策略**：默认发现新事件时自动开 **Pull Request**（收到通知点一下 Merge 即可上线）；若想彻底免点 Merge，可在 `Variables` 添加 `AUTO_MERGE_EVENTS=true`。
-- **手机端快捷投稿**：提交本仓库自带的 Issue 表单并打上 `approved` 标签，`issue-to-pr.yml` 会自动翻译 4 国语言并生成 PR。
+- **白名单信源管理**：所有监控源集中在 [data/sources.json](data/sources.json)（共 28 个：OpenAI / Anthropic / Google 官方状态页、官方博客 RSS、CLI Releases，以及 21 个官方与核心负责人 X 账号，含 Codex `@thsottiaux`、Antigravity `@_mohansolo` 等）。以后想增删某个负责人账号，直接改这个 JSON 即可。
+- **零配置免费引擎（方案 A-2）**：默认直接复用仓库自带的 `GITHUB_TOKEN` 调用 **GitHub Models 免费层**，\$0、不绑卡；没发现新公告时 0 次模型调用直接退出。
+- **全自动发布闭环**：一旦监测到官方/负责人宣布重置、重置卡或定期多倍福利 → 自动校验并翻译 4 国语言 → 自动提交至 `main` → 自动串联调用 `deploy.yml` 刷新 GitHub Pages 与 `.ics` 订阅。
+- **完全隔离陌生人 PR**：别人提的 Pull Request 永远不会被自动合并；别人提的 Issue 也必须由你本人贴上 `approved` 标签才会生成 PR。
+- **可选增强（在 Repository Secrets / Variables 配置）**：
+  - Secrets 添加 `GEMINI_API_KEY`：切用 Gemini API；
+  - Variables 添加 `ENABLE_GEMINI_SEARCH=true`：开启 Gemini 原生联网搜索（仅限白名单官方与负责人账号）；
+  - Variables 添加 `RSSHUB_BASE_URL`：如你有自建 RSSHub，可填自己的实例地址进一步提升 X 抓取稳定性。
 
 ---
 

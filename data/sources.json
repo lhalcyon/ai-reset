@@ -1,0 +1,45 @@
+{
+  "description": "Strict allowlist of official feeds and verified AI Big-3 leadership accounts. Random community posts are excluded so hourly sync can safely auto-publish.",
+  "rssBridgeMirrors": [
+    "https://rsshub.app/twitter/user",
+    "https://nitter.net"
+  ],
+  "officialStatusApis": [
+    { "provider": "openai", "name": "OpenAI Status", "url": "https://status.openai.com/api/v2/incidents.json" },
+    { "provider": "anthropic", "name": "Anthropic Status", "url": "https://status.anthropic.com/api/v2/incidents.json" }
+  ],
+  "officialRssFeeds": [
+    { "provider": "openai", "name": "OpenAI News", "url": "https://openai.com/news/rss.xml" },
+    { "provider": "google", "name": "Google AI Blog", "url": "https://blog.google/technology/ai/rss/" }
+  ],
+  "officialGithubReleases": [
+    { "provider": "anthropic", "repo": "anthropics/claude-code" },
+    { "provider": "openai", "repo": "openai/codex" },
+    { "provider": "google", "repo": "google-gemini/gemini-cli" }
+  ],
+  "trustedXAccounts": [
+    { "provider": "openai", "handle": "OpenAI", "role": "Official" },
+    { "provider": "openai", "handle": "OpenAIDevs", "role": "Official Devs" },
+    { "provider": "openai", "handle": "ChatGPTapp", "role": "Official Product" },
+    { "provider": "openai", "handle": "sama", "role": "CEO" },
+    { "provider": "openai", "handle": "thsottiaux", "role": "Tibo · Codex Lead" },
+    { "provider": "openai", "handle": "nickaturley", "role": "Head of ChatGPT" },
+    { "provider": "openai", "handle": "gdb", "role": "President / Co-founder" },
+    { "provider": "openai", "handle": "romainhuet", "role": "Head of DX" },
+
+    { "provider": "anthropic", "handle": "AnthropicAI", "role": "Official" },
+    { "provider": "anthropic", "handle": "claudeai", "role": "Official Product" },
+    { "provider": "anthropic", "handle": "alexalbert__", "role": "Head of Claude Relations" },
+    { "provider": "anthropic", "handle": "bcherny", "role": "Claude Code Lead" },
+    { "provider": "anthropic", "handle": "trq212", "role": "Claude Code Team" },
+    { "provider": "anthropic", "handle": "mikeyk", "role": "CPO" },
+
+    { "provider": "google", "handle": "GoogleDeepMind", "role": "Official" },
+    { "provider": "google", "handle": "GeminiApp", "role": "Official Product" },
+    { "provider": "google", "handle": "GoogleAIStudio", "role": "Official AI Studio" },
+    { "provider": "google", "handle": "OfficialLoganK", "role": "AI Studio / Gemini API Lead" },
+    { "provider": "google", "handle": "_mohansolo", "role": "Varun Mohan · Antigravity / DeepMind Lead" },
+    { "provider": "google", "handle": "joshwoodward", "role": "VP Gemini App & Labs" },
+    { "provider": "google", "handle": "demishassabis", "role": "CEO DeepMind" }
+  ]
+}

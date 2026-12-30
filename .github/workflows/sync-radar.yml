@@ -1,8 +1,8 @@
-name: Hourly AI Reset Radar Sync
+name: Hourly AI Reset Radar (Auto-Publish)
 
 on:
   schedule:
-    # Runs every 1 hour at minute 0 UTC (zero cost on public repos; 0 LLM calls when nothing new)
+    # Runs every 1 hour at minute 0 UTC on GitHub Cloud ($0 on public repos)
     - cron: '0 * * * *'
   workflow_dispatch:
     inputs:
@@ -14,6 +14,8 @@ on:
 permissions:
   contents: write
   pull-requests: write
+  pages: write
+  id-token: write
   models: read
 
 concurrency:
@@ -23,6 +25,8 @@ concurrency:
 jobs:
   sync:
     runs-on: ubuntu-latest
+    outputs:
+      should_deploy: ${{ steps.publish.outputs.should_deploy }}
     steps:
       - name: Checkout
         uses: actions/checkout@v4
@@ -36,11 +40,12 @@ jobs:
       - name: Install dependencies
         run: npm ci
 
-      - name: Run hourly radar sync (GitHub Models A-2 default / optional Gemini API)
+      - name: Run hourly allowlisted radar sync (Official + Key Leads ONLY)
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
           GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
           ENABLE_GEMINI_SEARCH: ${{ vars.ENABLE_GEMINI_SEARCH || 'false' }}
+          RSSHUB_BASE_URL: ${{ vars.RSSHUB_BASE_URL || '' }}
           GITHUB_MODELS_MODEL: ${{ vars.GITHUB_MODELS_MODEL || 'openai/gpt-4o-mini' }}
           GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
           FORCE_META_UPDATE: ${{ github.event.inputs.force_meta_update || 'false' }}
@@ -49,44 +54,38 @@ jobs:
       - name: Validate updated data
         run: npm run validate
 
-      - name: Check for new events vs heartbeat-only diff
-        id: diff
+      - name: Commit & push allowlisted official updates directly to main
+        id: publish
         run: |
+          HAS_NEW="false"
           if [ -f SYNC_SUMMARY.md ]; then
-            echo "has_new_events=true" >> "$GITHUB_OUTPUT"
-          else
-            echo "has_new_events=false" >> "$GITHUB_OUTPUT"
+            HAS_NEW="true"
+            cat SYNC_SUMMARY.md >> "$GITHUB_STEP_SUMMARY"
+            rm -f SYNC_SUMMARY.md
           fi
+
           if git status --porcelain data/ | grep -q .; then
-            echo "has_data_changes=true" >> "$GITHUB_OUTPUT"
+            git config user.name "resetpulse-bot[bot]"
+            git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+            git add data/
+            if [ "$HAS_NEW" = "true" ]; then
+              git commit -m "data: auto-publish verified official reset/perk events"
+              echo "should_deploy=true" >> "$GITHUB_OUTPUT"
+            else
+              git commit -m "chore: monthly radar heartbeat sync"
+              echo "should_deploy=false" >> "$GITHUB_OUTPUT"
+            fi
+            git push
           else
-            echo "has_data_changes=false" >> "$GITHUB_OUTPUT"
+            echo "should_deploy=false" >> "$GITHUB_OUTPUT"
           fi
 
-      - name: Open Pull Request for newly discovered events
-        if: steps.diff.outputs.has_new_events == 'true' && vars.AUTO_MERGE_EVENTS != 'true'
-        uses: peter-evans/create-pull-request@v7
-        with:
-          token: ${{ secrets.GITHUB_TOKEN }}
-          commit-message: 'data: add newly detected AI reset/perk events'
-          branch: bot/radar-sync
-          delete-branch: true
-          title: '🔄 [Radar] New AI Reset / Perk Events Detected'
-          body-path: SYNC_SUMMARY.md
-          labels: automated-sync
-
-      - name: Auto-commit new events (when AUTO_MERGE_EVENTS=true) or monthly keep-alive heartbeat
-        if: |
-          (steps.diff.outputs.has_new_events == 'true' && vars.AUTO_MERGE_EVENTS == 'true') ||
-          (steps.diff.outputs.has_new_events == 'false' && steps.diff.outputs.has_data_changes == 'true')
-        run: |
-          rm -f SYNC_SUMMARY.md
-          git config user.name "resetpulse-bot[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add data/
-          if [ "${{ steps.diff.outputs.has_new_events }}" = "true" ]; then
-            git commit -m "data: auto-sync newly detected AI reset/perk events"
-          else
-            git commit -m "chore: monthly radar heartbeat sync"
-          fi
-          git push
+  # Because GITHUB_TOKEN pushes do not trigger on:push workflows, call deploy.yml directly!
+  deploy:
+    needs: sync
+    if: needs.sync.outputs.should_deploy == 'true'
+    uses: ./.github/workflows/deploy.yml
+    permissions:
+      contents: read
+      pages: write
+      id-token: write

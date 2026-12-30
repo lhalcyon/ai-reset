@@ -1,11 +1,17 @@
 /**
  * Hourly Zero-Cost Cloud Radar for AI Big-3 Reset & Perk Calendar
  *
- * Supported AI Extraction Engines (auto-detected):
- *  1. GEMINI_API_KEY -> Gemini API (Free Tier or Paid Tier; set ENABLE_GEMINI_SEARCH=true for Google Search Grounding)
- *  2. GITHUB_TOKEN   -> GitHub Models Free Tier (Plan A-2: $0, zero external API keys!)
+ * TRUST MODEL:
+ *  Strict allowlist ONLY (data/sources.json):
+ *   - Official Status Page APIs (OpenAI, Anthropic)
+ *   - Official News/Blog RSS feeds (OpenAI, Google)
+ *   - Official CLI GitHub Releases (claude-code, codex, gemini-cli)
+ *   - Curated Official & Leadership X accounts (via RSS bridge mirrors or optional Gemini Grounding)
+ *  Random strangers (Reddit / HN / arbitrary forums) are excluded so new events can safely auto-publish!
  *
- * When no relevant candidate items pass local keyword pre-filtering, exits early with 0 LLM calls.
+ * AI EXTRACTION ENGINES (auto-detected):
+ *  1. GEMINI_API_KEY -> Gemini API (Free Tier or Paid Tier; set ENABLE_GEMINI_SEARCH=true for Google Search Grounding)
+ *  2. GITHUB_TOKEN   -> GitHub Models Free Tier (Plan A-2: $0, zero external API keys)
  */
 import crypto from 'node:crypto';
 import fs from 'node:fs';
@@ -24,12 +30,21 @@ const DATA_DIR = path.join(ROOT, 'data');
 const EVENTS_DIR = path.join(DATA_DIR, 'events');
 const CACHE_PATH = path.join(DATA_DIR, 'seen_cache.json');
 const META_PATH = path.join(DATA_DIR, 'meta.json');
+const SOURCES_PATH = path.join(DATA_DIR, 'sources.json');
+
+interface SourcesConfig {
+  rssBridgeMirrors: string[];
+  officialStatusApis: Array<{ provider: ProviderId; name: string; url: string }>;
+  officialRssFeeds: Array<{ provider: ProviderId; name: string; url: string }>;
+  officialGithubReleases: Array<{ provider: ProviderId; repo: string }>;
+  trustedXAccounts: Array<{ provider: ProviderId; handle: string; role: string }>;
+}
 
 interface RawFeedItem {
   idHash: string;
-  providerHint: ProviderId | 'unknown';
-  sourceType: 'official' | 'community';
+  providerHint: ProviderId;
   sourceName: string;
+  authorHandle?: string;
   title: string;
   snippet: string;
   url: string;
@@ -43,14 +58,16 @@ interface SeenCache {
 
 const TRACKING_START_UTC = new Date('2026-12-01T00:00:00Z').getTime();
 
-// Fast free local keyword filter — avoids wasting any LLM quota on unrelated AI news
+// Fast local keyword pre-filter — avoids spending any LLM calls on unrelated announcements
 const RELEVANT_REGEX =
-  /\b(quota|reset|rate[\s-]?limit|usage[\s-]?limit|reset\s*card|reset\s*pass|voucher|2x|3x|double\s*(quota|limit|usage)|off[\s-]?peak|weekend\s*(bonus|boost|2x)|bonus\s*credit|free\s*credit|extra\s*usage|rolling\s*window|5[\s-]?hour|weekly\s*(limit|cap|reset)|billing\s*cycle|zero[\s-]?burn)\b|(重置|重置卡|额度|配额|翻倍|多倍|双倍|赠金|顺延|滑动窗口|非高峰)/i;
-
-const PROVIDER_REGEX = /\b(openai|chatgpt|codex|anthropic|claude|google|gemini|antigravity|ai\s*studio)\b/i;
+  /\b(quota|reset|rate[\s-]?limit|usage[\s-]?limit|reset\s*card|reset\s*pass|voucher|2x|3x|double\s*(quota|limit|usage)|off[\s-]?peak|weekend\s*(bonus|boost|2x)|bonus\s*credit|free\s*credit|extra\s*usage|rolling\s*window|5[\s-]?hour|weekly\s*(limit|cap|reset)|billing\s*cycle|zero[\s-]?burn|free\s*for\s*(all|plus|pro))\b|(重置|重置卡|额度|配额|翻倍|多倍|双倍|赠金|顺延|滑动窗口|非高峰)/i;
 
 function sha256(input: string): string {
   return crypto.createHash('sha256').update(input).digest('hex').slice(0, 16);
+}
+
+function loadSources(): SourcesConfig {
+  return JSON.parse(fs.readFileSync(SOURCES_PATH, 'utf-8')) as SourcesConfig;
 }
 
 function loadCache(): SeenCache {
@@ -64,7 +81,7 @@ function loadCache(): SeenCache {
 function saveCache(cache: SeenCache): void {
   const trimmed: SeenCache = {
     updatedAtUtc: new Date().toISOString(),
-    seenIds: cache.seenIds.slice(-2000),
+    seenIds: cache.seenIds.slice(-2500),
   };
   fs.writeFileSync(CACHE_PATH, JSON.stringify(trimmed, null, 2) + '\n', 'utf-8');
 }
@@ -73,11 +90,11 @@ async function fetchJsonSafe<T>(url: string, headers: Record<string, string> = {
   try {
     const res = await fetch(url, {
       headers: {
-        'User-Agent': 'ResetPulse-Calendar-Bot/1.0 (+https://github.com)',
+        'User-Agent': 'ResetPulse-Calendar-Bot/1.0 (+https://github.com/lhalcyon/ai-reset)',
         Accept: 'application/json',
         ...headers,
       },
-      signal: AbortSignal.timeout(15_000),
+      signal: AbortSignal.timeout(12_000),
     });
     if (!res.ok) return null;
     return (await res.json()) as T;
@@ -89,8 +106,11 @@ async function fetchJsonSafe<T>(url: string, headers: Record<string, string> = {
 async function fetchTextSafe(url: string): Promise<string | null> {
   try {
     const res = await fetch(url, {
-      headers: { 'User-Agent': 'ResetPulse-Calendar-Bot/1.0 (+https://github.com)' },
-      signal: AbortSignal.timeout(15_000),
+      headers: {
+        'User-Agent': 'ResetPulse-Calendar-Bot/1.0 (+https://github.com/lhalcyon/ai-reset)',
+        Accept: 'application/rss+xml, application/xml, text/xml, */*',
+      },
+      signal: AbortSignal.timeout(10_000),
     });
     if (!res.ok) return null;
     return await res.text();
@@ -103,39 +123,61 @@ function stripXml(text: string): string {
   return text
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
     .replace(/<[^>]+>/g, ' ')
+    .replace(/&amp;/g, '&')
+    .replace(/&lt;/g, '<')
+    .replace(/&gt;/g, '>')
+    .replace(/&quot;/g, '"')
     .replace(/\s+/g, ' ')
     .trim();
+}
+
+function normalizeXUrl(link: string, handle: string): string {
+  // Rewrite RSSHub / Nitter links back to canonical x.com URLs
+  const statusMatch = link.match(/status\/(\d+)/i);
+  if (statusMatch) {
+    return `https://x.com/${handle}/status/${statusMatch[1]}`;
+  }
+  return link.startsWith('http') ? link : `https://x.com/${handle}`;
 }
 
 function parseRssItems(
   xml: string,
   providerHint: ProviderId,
   sourceName: string,
+  authorHandle?: string,
 ): RawFeedItem[] {
   const items: RawFeedItem[] = [];
   const matches = xml.matchAll(/<item\b[^>]*>([\s\S]*?)<\/item>/gi);
   for (const m of matches) {
     const block = m[1];
     const title = stripXml(block.match(/<title\b[^>]*>([\s\S]*?)<\/title>/i)?.[1] ?? '');
-    const link = stripXml(block.match(/<link\b[^>]*>([\s\S]*?)<\/link>/i)?.[1] ?? '');
+    const rawLink = stripXml(block.match(/<link\b[^>]*>([\s\S]*?)<\/link>/i)?.[1] ?? '');
     const desc = stripXml(block.match(/<description\b[^>]*>([\s\S]*?)<\/description>/i)?.[1] ?? '');
     const pubDateRaw = stripXml(block.match(/<pubDate\b[^>]*>([\s\S]*?)<\/pubDate>/i)?.[1] ?? '');
-    const published = pubDateRaw && !Number.isNaN(Date.parse(pubDateRaw))
-      ? new Date(pubDateRaw).toISOString()
-      : new Date().toISOString();
-    if (!title || !link) continue;
+    const published =
+      pubDateRaw && !Number.isNaN(Date.parse(pubDateRaw))
+        ? new Date(pubDateRaw).toISOString()
+        : new Date().toISOString();
+
+    if (!title && !desc) continue;
+    // Skip pure retweets from unrelated third-party accounts
+    if (authorHandle && /^(RT by|RT @)/i.test(title)) continue;
+
+    const url = authorHandle ? normalizeXUrl(rawLink, authorHandle) : rawLink;
+    if (!url) continue;
+
     items.push({
-      idHash: sha256(`${sourceName}:${link}`),
+      idHash: sha256(`${sourceName}:${url}`),
       providerHint,
-      sourceType: 'official',
       sourceName,
-      title,
-      snippet: desc.slice(0, 600),
-      url: link,
+      authorHandle,
+      title: title || desc.slice(0, 120),
+      snippet: desc.slice(0, 650),
+      url,
       publishedAtUtc: published,
     });
   }
-  return items.slice(0, 20);
+  return items.slice(0, 12);
 }
 
 async function fetchStatusPage(
@@ -157,19 +199,15 @@ async function fetchStatusPage(
   return data.incidents.slice(0, 10).map((inc) => ({
     idHash: sha256(`${sourceName}:${inc.id}`),
     providerHint: provider,
-    sourceType: 'official',
     sourceName,
     title: inc.name,
-    snippet: (inc.incident_updates?.[0]?.body ?? '').slice(0, 600),
+    snippet: (inc.incident_updates?.[0]?.body ?? '').slice(0, 650),
     url: inc.shortlink || url.replace('/api/v2/incidents.json', ''),
     publishedAtUtc: inc.created_at ? new Date(inc.created_at).toISOString() : new Date().toISOString(),
   }));
 }
 
-async function fetchGithubReleases(
-  repo: string,
-  provider: ProviderId,
-): Promise<RawFeedItem[]> {
+async function fetchGithubReleases(repo: string, provider: ProviderId): Promise<RawFeedItem[]> {
   type ReleaseItem = {
     id: number;
     name?: string;
@@ -190,7 +228,6 @@ async function fetchGithubReleases(
   return data.map((rel) => ({
     idHash: sha256(`gh:${repo}:${rel.id}`),
     providerHint: provider,
-    sourceType: 'official',
     sourceName: `GitHub Releases (${repo})`,
     title: `${repo} ${rel.name || rel.tag_name}`,
     snippet: (rel.body ?? '').slice(0, 700),
@@ -199,124 +236,81 @@ async function fetchGithubReleases(
   }));
 }
 
-async function fetchReddit(
-  subreddit: string,
-  provider: ProviderId,
+async function fetchTrustedXAccount(
+  account: { provider: ProviderId; handle: string; role: string },
+  mirrors: string[],
 ): Promise<RawFeedItem[]> {
-  type RedditListing = {
-    data?: {
-      children?: Array<{
-        data: {
-          id: string;
-          title: string;
-          selftext?: string;
-          permalink: string;
-          created_utc: number;
-          ups: number;
-        };
-      }>;
-    };
-  };
-  const data = await fetchJsonSafe<RedditListing>(
-    `https://www.reddit.com/r/${subreddit}/new.json?limit=25`,
-  );
-  if (!data?.data?.children) return [];
-  return data.data.children
-    .filter((c) => c.data.ups >= 5) // basic signal threshold
-    .map((c) => ({
-      idHash: sha256(`reddit:${c.data.id}`),
-      providerHint: provider,
-      sourceType: 'community',
-      sourceName: `r/${subreddit}`,
-      title: c.data.title,
-      snippet: (c.data.selftext ?? '').slice(0, 600),
-      url: `https://www.reddit.com${c.data.permalink}`,
-      publishedAtUtc: new Date(c.data.created_utc * 1000).toISOString(),
-    }));
+  const customBase = process.env.RSSHUB_BASE_URL?.replace(/\/$/, '');
+  const candidateUrls: string[] = [];
+
+  if (customBase) {
+    candidateUrls.push(`${customBase}/twitter/user/${account.handle}`);
+  }
+  for (const mirror of mirrors) {
+    const clean = mirror.replace(/\/$/, '');
+    if (clean.includes('/twitter/user')) {
+      candidateUrls.push(`${clean}/${account.handle}`);
+    } else {
+      candidateUrls.push(`${clean}/${account.handle}/rss`);
+    }
+  }
+
+  for (const feedUrl of candidateUrls) {
+    const xml = await fetchTextSafe(feedUrl);
+    if (xml && xml.includes('<item')) {
+      return parseRssItems(
+        xml,
+        account.provider,
+        `X @${account.handle} (${account.role})`,
+        account.handle,
+      );
+    }
+  }
+  return [];
 }
 
-async function fetchHackerNews(): Promise<RawFeedItem[]> {
-  type HnPayload = {
-    hits?: Array<{
-      objectID: string;
-      title?: string;
-      url?: string;
-      created_at?: string;
-      points?: number;
-    }>;
-  };
-  const sinceSec = Math.floor((Date.now() - 48 * 3600 * 1000) / 1000);
-  const url = `https://hn.algolia.com/api/v1/search_by_date?query=quota%20reset%20OR%20rate%20limit&tags=story&numericFilters=created_at_i>${sinceSec}`;
-  const data = await fetchJsonSafe<HnPayload>(url);
-  if (!data?.hits) return [];
-  return data.hits
-    .filter((h) => h.title && (h.points ?? 0) >= 10 && PROVIDER_REGEX.test(h.title))
-    .map((h) => ({
-      idHash: sha256(`hn:${h.objectID}`),
-      providerHint: 'unknown',
-      sourceType: 'community',
-      sourceName: 'Hacker News',
-      title: h.title!,
-      snippet: '',
-      url: h.url || `https://news.ycombinator.com/item?id=${h.objectID}`,
-      publishedAtUtc: h.created_at ? new Date(h.created_at).toISOString() : new Date().toISOString(),
-    }));
-}
-
-async function collectAllFeeds(): Promise<RawFeedItem[]> {
-  const [
-    oaiStatus,
-    antStatus,
-    oaiRss,
-    gooRss,
-    ccRel,
-    codexRel,
-    gemRel,
-    rClaude,
-    rOpenAI,
-    rGemini,
-    hnItems,
-  ] = await Promise.all([
-    fetchStatusPage('https://status.openai.com/api/v2/incidents.json', 'openai', 'OpenAI Status'),
-    fetchStatusPage('https://status.anthropic.com/api/v2/incidents.json', 'anthropic', 'Anthropic Status'),
-    fetchTextSafe('https://openai.com/news/rss.xml').then((x) =>
-      x ? parseRssItems(x, 'openai', 'OpenAI News') : [],
+async function collectTrustedFeeds(config: SourcesConfig): Promise<RawFeedItem[]> {
+  const officialPromises: Array<Promise<RawFeedItem[]>> = [
+    ...config.officialStatusApis.map((s) => fetchStatusPage(s.url, s.provider, s.name)),
+    ...config.officialRssFeeds.map((f) =>
+      fetchTextSafe(f.url).then((xml) => (xml ? parseRssItems(xml, f.provider, f.name) : [])),
     ),
-    fetchTextSafe('https://blog.google/technology/ai/rss/').then((x) =>
-      x ? parseRssItems(x, 'google', 'Google AI Blog') : [],
-    ),
-    fetchGithubReleases('anthropics/claude-code', 'anthropic'),
-    fetchGithubReleases('openai/codex', 'openai'),
-    fetchGithubReleases('google-gemini/gemini-cli', 'google'),
-    fetchReddit('ClaudeAI', 'anthropic'),
-    fetchReddit('OpenAI', 'openai'),
-    fetchReddit('GeminiAI', 'google'),
-    fetchHackerNews(),
-  ]);
-
-  return [
-    ...oaiStatus,
-    ...antStatus,
-    ...oaiRss,
-    ...gooRss,
-    ...ccRel,
-    ...codexRel,
-    ...gemRel,
-    ...rClaude,
-    ...rOpenAI,
-    ...rGemini,
-    ...hnItems,
+    ...config.officialGithubReleases.map((r) => fetchGithubReleases(r.repo, r.provider)),
   ];
+
+  // Fetch trusted X accounts in small concurrent batches to avoid rate limiting RSS bridges
+  const xResults: RawFeedItem[] = [];
+  const batchSize = 5;
+  for (let i = 0; i < config.trustedXAccounts.length; i += batchSize) {
+    const slice = config.trustedXAccounts.slice(i, i + batchSize);
+    const batchOut = await Promise.all(
+      slice.map((acc) => fetchTrustedXAccount(acc, config.rssBridgeMirrors)),
+    );
+    xResults.push(...batchOut.flat());
+  }
+
+  const officialResults = (await Promise.all(officialPromises)).flat();
+  return [...officialResults, ...xResults];
 }
 
-function buildExtractionPrompt(candidates: RawFeedItem[], existingIds: string[]): string {
-  return `You are a strict data curator for "ResetPulse" (AI Big-3 Reset & Perk Calendar for OpenAI, Anthropic, and Google).
-Inspect the candidate feed items below and extract ONLY genuine, verifiable quota reset events, manual reset cards/vouchers, multiplier boosts (e.g., 2x off-peak/weekend), bonus credit drops, zero-burn promo unlocks, or major reset-cycle policy changes occurring on or after 2026-12-01.
+function buildExtractionPrompt(
+  candidates: RawFeedItem[],
+  existingIds: string[],
+  trustedHandles: string[],
+): string {
+  const searchNote =
+    process.env.ENABLE_GEMINI_SEARCH === 'true'
+      ? `You may also run Google Search strictly limited to official OpenAI / Anthropic / Google pages and posts from these verified handles ONLY: ${trustedHandles.join(', ')}. Ignore unverified random users.`
+      : 'Extract ONLY from the trusted candidate items provided below. Do NOT invent events or URLs.';
 
-Reject rumors with no substance, general AI news, bug reports unrelated to quota/reset, or duplicates of existing event IDs:
-Existing IDs: ${JSON.stringify(existingIds.slice(-40))}
+  return `You are a strict automated curator for "ResetPulse" (AI Big-3 Reset & Perk Calendar for OpenAI, Anthropic, and Google).
+${searchNote}
 
-Return STRICT valid JSON matching:
+Extract ONLY genuine, confirmed quota resets, manual reset cards/vouchers, multiplier boosts (e.g. 2x off-peak/weekend), bonus credit drops, zero-burn promo unlocks, or major reset-cycle policy changes occurring on or after 2026-12-01.
+Skip duplicates of existing IDs: ${JSON.stringify(existingIds.slice(-40))}
+Skip general product launches or outages that do NOT mention a quota reset, reset card, credit/multiplier perk, or reset-cycle rule change.
+
+Return STRICT valid JSON:
 {
   "events": [
     {
@@ -325,7 +319,7 @@ Return STRICT valid JSON matching:
       "eventType": "quota_reset" | "reset_card" | "multiplier_boost" | "bonus_credit" | "promo_unlock" | "policy_change",
       "dateBehavior": "fixed" | "shifted" | "rolling" | "recurring" | "one_time",
       "trigger": "auto" | "manual",
-      "verification": "official" | "community",
+      "verification": "official",
       "startAtUtc": "ISO-8601 UTC datetime",
       "endAtUtc": "ISO-8601 UTC datetime or null",
       "expiresAtUtc": "ISO-8601 UTC datetime or null",
@@ -343,9 +337,9 @@ Return STRICT valid JSON matching:
     }
   ]
 }
-If NO candidate qualifies, return {"events": []}. Do NOT invent URLs or events.
+If NO candidate qualifies, return {"events": []}.
 
-Candidates:
+Trusted Candidates:
 ${JSON.stringify(candidates, null, 2)}`;
 }
 
@@ -425,13 +419,20 @@ function loadExistingEvents(): { mapByMonth: Map<string, CalendarEvent[]>; allId
 }
 
 async function main(): Promise<void> {
+  const sourcesConfig = loadSources();
+  const totalMonitored =
+    sourcesConfig.officialStatusApis.length +
+    sourcesConfig.officialRssFeeds.length +
+    sourcesConfig.officialGithubReleases.length +
+    sourcesConfig.trustedXAccounts.length;
+
   const cache = loadCache();
   const seenSet = new Set(cache.seenIds);
   const { mapByMonth, allIds } = loadExistingEvents();
 
-  console.log('🔎 Collecting official & community feeds...');
-  const rawItems = await collectAllFeeds();
-  console.log(`📥 Fetched ${rawItems.length} raw items from monitored sources.`);
+  console.log(`🔎 Checking ${totalMonitored} strictly allowlisted official & leadership sources...`);
+  const rawItems = await collectTrustedFeeds(sourcesConfig);
+  console.log(`📥 Fetched ${rawItems.length} items from allowlisted sources.`);
 
   const newRelevantItems: RawFeedItem[] = [];
   for (const item of rawItems) {
@@ -443,17 +444,18 @@ async function main(): Promise<void> {
     const publishedMs = Date.parse(item.publishedAtUtc);
     if (!Number.isNaN(publishedMs) && publishedMs < TRACKING_START_UTC) continue;
 
-    if (RELEVANT_REGEX.test(text) && (item.providerHint !== 'unknown' || PROVIDER_REGEX.test(text))) {
+    if (RELEVANT_REGEX.test(text)) {
       newRelevantItems.push(item);
     }
   }
 
-  let engineUsed = 'none (0 new relevant items)';
+  let engineUsed = 'none (0 new official items)';
   const addedEvents: CalendarEvent[] = [];
 
   if (newRelevantItems.length > 0 || process.env.ENABLE_GEMINI_SEARCH === 'true') {
     const batch = newRelevantItems.slice(0, 15);
-    const prompt = buildExtractionPrompt(batch, Array.from(allIds));
+    const trustedHandles = sourcesConfig.trustedXAccounts.map((a) => `@${a.handle}`);
+    const prompt = buildExtractionPrompt(batch, Array.from(allIds), trustedHandles);
 
     let rawOutput = '{"events":[]}';
     if (process.env.GEMINI_API_KEY) {
@@ -461,11 +463,11 @@ async function main(): Promise<void> {
         process.env.ENABLE_GEMINI_SEARCH === 'true'
           ? 'gemini-api + google-search (A-3)'
           : 'gemini-api-free (A-1)';
-      console.log(`🤖 Extracting ${batch.length} candidate(s) via ${engineUsed}...`);
+      console.log(`🤖 Extracting ${batch.length} official candidate(s) via ${engineUsed}...`);
       rawOutput = await callGemini(prompt);
     } else if (process.env.GITHUB_TOKEN) {
       engineUsed = 'github-models (A-2)';
-      console.log(`🤖 Extracting ${batch.length} candidate(s) via ${engineUsed}...`);
+      console.log(`🤖 Extracting ${batch.length} official candidate(s) via ${engineUsed}...`);
       rawOutput = await callGitHubModels(prompt);
     } else {
       console.log('⚠️ Neither GEMINI_API_KEY nor GITHUB_TOKEN is configured; skipping AI extraction.');
@@ -482,7 +484,7 @@ async function main(): Promise<void> {
         const ev = validated.data;
         if (allIds.has(ev.id)) continue;
         if (new Date(ev.startAtUtc).getTime() < TRACKING_START_UTC) continue;
-        if (ev.sources.length === 0) continue; // anti-hallucination guardrail: require source URL
+        if (ev.sources.length === 0) continue;
 
         const ym = ev.startAtUtc.slice(0, 7);
         const list = mapByMonth.get(ym) ?? [];
@@ -496,22 +498,16 @@ async function main(): Promise<void> {
       console.error('❌ Failed to parse AI extraction JSON:', err);
     }
   } else {
-    console.log('✨ No new reset/perk candidates matched keyword pre-filter (0 LLM calls used).');
+    console.log('✨ No new official reset/perk announcements detected (0 LLM calls used).');
   }
 
-  // Persist newly added monthly event files
   if (addedEvents.length > 0) {
     for (const [ym, events] of mapByMonth.entries()) {
       const filePath = path.join(EVENTS_DIR, `${ym}.json`);
-      fs.writeFileSync(
-        filePath,
-        JSON.stringify({ month: ym, events }, null, 2) + '\n',
-        'utf-8',
-      );
+      fs.writeFileSync(filePath, JSON.stringify({ month: ym, events }, null, 2) + '\n', 'utf-8');
     }
   }
 
-  // Persist seen cache & meta heartbeat
   const now = new Date();
   const isMonthlyHeartbeat = now.getUTCDate() === 1 && now.getUTCHours() === 0;
   if (addedEvents.length > 0 || isMonthlyHeartbeat || process.env.FORCE_META_UPDATE === 'true') {
@@ -519,16 +515,16 @@ async function main(): Promise<void> {
     const meta = JSON.parse(fs.readFileSync(META_PATH, 'utf-8')) as MetaInfo;
     meta.lastSyncedAtUtc = now.toISOString();
     meta.lastSyncEngine = engineUsed;
+    meta.monitoredSourcesCount = totalMonitored;
     fs.writeFileSync(META_PATH, JSON.stringify(meta, null, 2) + '\n', 'utf-8');
   }
 
-  // Write PR summary artifact if in CI
   if (addedEvents.length > 0) {
     const summaryLines = [
-      `## 🔄 ResetPulse Hourly Sync (${addedEvents.length} new event${addedEvents.length > 1 ? 's' : ''})`,
+      `## 🔄 ResetPulse Auto-Sync (${addedEvents.length} verified official event${addedEvents.length > 1 ? 's' : ''})`,
       '',
       `- **Engine**: \`${engineUsed}\``,
-      `- **Checked at**: \`${now.toISOString()}\``,
+      `- **Synced at**: \`${now.toISOString()}\``,
       '',
       ...addedEvents.map(
         (ev) =>
@@ -536,7 +532,7 @@ async function main(): Promise<void> {
       ),
     ];
     fs.writeFileSync(path.join(ROOT, 'SYNC_SUMMARY.md'), summaryLines.join('\n') + '\n', 'utf-8');
-    console.log(`✅ Added ${addedEvents.length} new validated event(s).`);
+    console.log(`✅ Added ${addedEvents.length} validated official event(s).`);
   }
 }
 
