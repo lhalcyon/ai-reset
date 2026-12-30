@@ -1,0 +1,155 @@
+@import "tailwindcss";
+
+* {
+  box-sizing: border-box;
+}
+
+html,
+body {
+  margin: 0;
+  padding: 0;
+  font-family: Inter, -apple-system, BlinkMacSystemFont, "Segoe UI", "PingFang SC", "Hiragino Sans GB", "Microsoft YaHei", "Noto Sans JP", sans-serif;
+  -webkit-font-smoothing: antialiased;
+}
+
+.tabular-nums {
+  font-variant-numeric: tabular-nums;
+}
+
+/* ==================== GLASS V3 LIGHT THEME ==================== */
+.glass-app[data-mode="light"] {
+  --g-bg: #EBF1F9;
+  --g-glow:
+    radial-gradient(ellipse 62% 45% at 8% 0%, rgba(37, 99, 235, 0.16), transparent 60%),
+    radial-gradient(ellipse 56% 45% at 92% 4%, rgba(234, 88, 12, 0.14), transparent 58%),
+    radial-gradient(ellipse 60% 50% at 50% 100%, rgba(16, 163, 127, 0.14), transparent 62%);
+  --g-card: rgba(255, 255, 255, 0.88);
+  --g-card-solid: #FFFFFF;
+  --g-card-sub: rgba(244, 247, 253, 0.92);
+  --g-cell-empty: rgba(241, 245, 251, 0.42);
+  --g-border: rgba(148, 163, 184, 0.34);
+  --g-border-soft: rgba(148, 163, 184, 0.22);
+  --g-text: #0F172A;
+  --g-text-2: #334155;
+  --g-muted: #64748B;
+  --g-shadow: 0 12px 32px -12px rgba(15, 23, 42, 0.12), 0 1px 2px rgba(15, 23, 42, 0.04);
+  --g-shadow-sm: 0 2px 8px -2px rgba(15, 23, 42, 0.08);
+  --g-dash: #CBD5E1;
+  --g-today-bg: rgba(37, 99, 235, 0.08);
+  --g-today-ring: #2563EB;
+
+  --p-openai: #0D946E;
+  --p-openai-bg: rgba(13, 148, 110, 0.11);
+  --p-openai-border: rgba(13, 148, 110, 0.34);
+
+  --p-anthropic: #D45B2A;
+  --p-anthropic-bg: rgba(212, 91, 42, 0.11);
+  --p-anthropic-border: rgba(212, 91, 42, 0.34);
+
+  --p-google: #2563EB;
+  --p-google-bg: rgba(37, 99, 235, 0.11);
+  --p-google-border: rgba(37, 99, 235, 0.34);
+
+  --s-shift-fg: #B45309;
+  --s-shift-bg: rgba(245, 158, 11, 0.18);
+  --s-fixed-fg: #0F766E;
+  --s-fixed-bg: rgba(20, 184, 166, 0.16);
+  --s-recurring-fg: #7C3AED;
+  --s-recurring-bg: rgba(139, 92, 246, 0.16);
+  --s-neutral-fg: #475569;
+  --s-neutral-bg: rgba(100, 116, 139, 0.14);
+}
+
+/* ==================== GLASS V3 DARK THEME ==================== */
+.glass-app[data-mode="dark"] {
+  --g-bg: #080C17;
+  --g-glow:
+    radial-gradient(ellipse 62% 45% at 8% 0%, rgba(56, 189, 248, 0.20), transparent 60%),
+    radial-gradient(ellipse 56% 45% at 92% 6%, rgba(251, 146, 60, 0.17), transparent 58%),
+    radial-gradient(ellipse 60% 50% at 50% 100%, rgba(52, 211, 153, 0.16), transparent 62%);
+  --g-card: rgba(15, 23, 42, 0.78);
+  --g-card-solid: #111A2E;
+  --g-card-sub: rgba(23, 33, 56, 0.82);
+  --g-cell-empty: rgba(15, 23, 42, 0.32);
+  --g-border: rgba(148, 163, 184, 0.18);
+  --g-border-soft: rgba(148, 163, 184, 0.12);
+  --g-text: #F8FAFC;
+  --g-text-2: #CBD5E1;
+  --g-muted: #94A3B8;
+  --g-shadow: 0 20px 44px -16px rgba(0, 0, 0, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.06);
+  --g-shadow-sm: 0 4px 12px -4px rgba(0, 0, 0, 0.45);
+  --g-dash: #334155;
+  --g-today-bg: rgba(96, 165, 250, 0.14);
+  --g-today-ring: #60A5FA;
+
+  --p-openai: #34D399;
+  --p-openai-bg: rgba(16, 185, 129, 0.16);
+  --p-openai-border: rgba(52, 211, 153, 0.42);
+
+  --p-anthropic: #FB923C;
+  --p-anthropic-bg: rgba(249, 115, 22, 0.16);
+  --p-anthropic-border: rgba(251, 146, 60, 0.42);
+
+  --p-google: #60A5FA;
+  --p-google-bg: rgba(59, 130, 246, 0.18);
+  --p-google-border: rgba(96, 165, 250, 0.44);
+
+  --s-shift-fg: #FCD34D;
+  --s-shift-bg: rgba(245, 158, 11, 0.22);
+  --s-fixed-fg: #5EEAD4;
+  --s-fixed-bg: rgba(20, 184, 166, 0.22);
+  --s-recurring-fg: #C4B5FD;
+  --s-recurring-bg: rgba(139, 92, 246, 0.22);
+  --s-neutral-fg: #CBD5E1;
+  --s-neutral-bg: rgba(148, 163, 184, 0.20);
+}
+
+.glass-app {
+  background-color: var(--g-bg);
+  background-image: var(--g-glow);
+  color: var(--g-text);
+  transition: background-color 220ms ease, color 220ms ease;
+}
+
+.glass-panel {
+  background: var(--g-card);
+  border: 1px solid var(--g-border);
+  box-shadow: var(--g-shadow);
+  backdrop-filter: blur(18px);
+  -webkit-backdrop-filter: blur(18px);
+}
+
+.ticket-notch {
+  position: relative;
+}
+
+.ticket-notch::before,
+.ticket-notch::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 16px;
+  height: 16px;
+  border-radius: 9999px;
+  background: var(--g-bg);
+  border: 1px solid var(--g-border);
+  transform: translateY(-50%);
+}
+
+.ticket-notch::before {
+  left: -9px;
+}
+
+.ticket-notch::after {
+  right: -9px;
+}
+
+select option {
+  background: #111A2E;
+  color: #F8FAFC;
+}
+
+.glass-app[data-mode="light"] select option {
+  background: #FFFFFF;
+  color: #0F172A;
+}

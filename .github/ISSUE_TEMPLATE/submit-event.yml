@@ -1,0 +1,100 @@
+name: Submit Reset / Perk Intel
+description: Report an official or community-verified quota reset, reset card, multiplier boost, or bonus credit for OpenAI, Anthropic, or Google.
+title: "[Event] "
+labels: ["event-submission"]
+body:
+  - type: dropdown
+    id: provider
+    attributes:
+      label: Provider
+      options:
+        - openai
+        - anthropic
+        - google
+    validations:
+      required: true
+
+  - type: dropdown
+    id: event_type
+    attributes:
+      label: Event Type
+      options:
+        - quota_reset
+        - reset_card
+        - multiplier_boost
+        - bonus_credit
+        - promo_unlock
+        - policy_change
+    validations:
+      required: true
+
+  - type: dropdown
+    id: date_behavior
+    attributes:
+      label: Reset Date Behavior
+      description: Does this reset/perk shift the next scheduled reset date?
+      options:
+        - fixed
+        - shifted
+        - rolling
+        - recurring
+        - one_time
+    validations:
+      required: true
+
+  - type: dropdown
+    id: activation
+    attributes:
+      label: Activation
+      options:
+        - auto
+        - manual
+    validations:
+      required: true
+
+  - type: input
+    id: title
+    attributes:
+      label: Title
+      placeholder: "e.g. Codex 7-Day Flexible Reset Card Issued"
+    validations:
+      required: true
+
+  - type: input
+    id: start_utc
+    attributes:
+      label: Start Time (UTC)
+      description: ISO-8601 UTC timestamp
+      placeholder: "2026-12-30T00:00:00Z"
+    validations:
+      required: true
+
+  - type: input
+    id: benefit_value
+    attributes:
+      label: Benefit Value
+      placeholder: "e.g. 2x Quota, 100% Reset, 1x Reset Card, $50 Credit"
+
+  - type: input
+    id: plans
+    attributes:
+      label: Eligible Plans
+      placeholder: "Claude Pro, Claude Max, Claude Code"
+    validations:
+      required: true
+
+  - type: input
+    id: source_url
+    attributes:
+      label: Source URL
+      placeholder: "https://..."
+    validations:
+      required: true
+
+  - type: textarea
+    id: summary
+    attributes:
+      label: Summary & Details
+      description: Briefly describe the reset/perk and whether the next reset date shifts.
+    validations:
+      required: true

@@ -1,0 +1,92 @@
+name: Hourly AI Reset Radar Sync
+
+on:
+  schedule:
+    # Runs every 1 hour at minute 0 UTC (zero cost on public repos; 0 LLM calls when nothing new)
+    - cron: '0 * * * *'
+  workflow_dispatch:
+    inputs:
+      force_meta_update:
+        description: 'Force update meta.json timestamp even if no new events'
+        required: false
+        default: 'false'
+
+permissions:
+  contents: write
+  pull-requests: write
+  models: read
+
+concurrency:
+  group: hourly-radar-sync
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - name: Install dependencies
+        run: npm ci
+
+      - name: Run hourly radar sync (GitHub Models A-2 default / optional Gemini API)
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GEMINI_API_KEY: ${{ secrets.GEMINI_API_KEY }}
+          ENABLE_GEMINI_SEARCH: ${{ vars.ENABLE_GEMINI_SEARCH || 'false' }}
+          GITHUB_MODELS_MODEL: ${{ vars.GITHUB_MODELS_MODEL || 'openai/gpt-4o-mini' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          FORCE_META_UPDATE: ${{ github.event.inputs.force_meta_update || 'false' }}
+        run: npm run sync
+
+      - name: Validate updated data
+        run: npm run validate
+
+      - name: Check for new events vs heartbeat-only diff
+        id: diff
+        run: |
+          if [ -f SYNC_SUMMARY.md ]; then
+            echo "has_new_events=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_new_events=false" >> "$GITHUB_OUTPUT"
+          fi
+          if git status --porcelain data/ | grep -q .; then
+            echo "has_data_changes=true" >> "$GITHUB_OUTPUT"
+          else
+            echo "has_data_changes=false" >> "$GITHUB_OUTPUT"
+          fi
+
+      - name: Open Pull Request for newly discovered events
+        if: steps.diff.outputs.has_new_events == 'true' && vars.AUTO_MERGE_EVENTS != 'true'
+        uses: peter-evans/create-pull-request@v7
+        with:
+          token: ${{ secrets.GITHUB_TOKEN }}
+          commit-message: 'data: add newly detected AI reset/perk events'
+          branch: bot/radar-sync
+          delete-branch: true
+          title: '🔄 [Radar] New AI Reset / Perk Events Detected'
+          body-path: SYNC_SUMMARY.md
+          labels: automated-sync
+
+      - name: Auto-commit new events (when AUTO_MERGE_EVENTS=true) or monthly keep-alive heartbeat
+        if: |
+          (steps.diff.outputs.has_new_events == 'true' && vars.AUTO_MERGE_EVENTS == 'true') ||
+          (steps.diff.outputs.has_new_events == 'false' && steps.diff.outputs.has_data_changes == 'true')
+        run: |
+          rm -f SYNC_SUMMARY.md
+          git config user.name "resetpulse-bot[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add data/
+          if [ "${{ steps.diff.outputs.has_new_events }}" = "true" ]; then
+            git commit -m "data: auto-sync newly detected AI reset/perk events"
+          else
+            git commit -m "chore: monthly radar heartbeat sync"
+          fi
+          git push

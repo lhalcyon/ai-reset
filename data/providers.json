@@ -1,0 +1,121 @@
+{
+  "providers": [
+    {
+      "id": "openai",
+      "name": "OpenAI",
+      "products": "ChatGPT Plus / Pro · Codex",
+      "officialStatusUrl": "https://status.openai.com",
+      "officialPricingUrl": "https://openai.com/chatgpt/pricing/",
+      "regularRule": {
+        "zh-CN": "对话 3h 滚动 · Codex 5h/7d 双窗口",
+        "zh-TW": "對話 3h 滾動 · Codex 5h/7d 雙視窗",
+        "en": "Chat 3h rolling · Codex 5h/7d windows",
+        "ja": "チャット3h枠 · Codex 5h/7日枠"
+      },
+      "plans": [
+        {
+          "plan": "ChatGPT Plus",
+          "cycleHours": 3,
+          "cycleDays": null,
+          "defaultBehavior": "rolling",
+          "ruleSummary": {
+            "zh-CN": "主力推理模型按 3 小时滚动窗口恢复，周度深度研究配额按固定周/月周期刷新。",
+            "zh-TW": "主力推理模型按 3 小時滾動視窗恢復，週度深度研究配額按固定週/月週期重新整理。",
+            "en": "Core models restore on a 3-hour rolling window; Deep Research refreshes on fixed weekly/monthly cycles.",
+            "ja": "主要モデルは3時間ローリング枠、Deep Researchは固定の週次/月次周期で回復。"
+          }
+        },
+        {
+          "plan": "Codex (Plus / Pro)",
+          "cycleHours": 5,
+          "cycleDays": 7,
+          "defaultBehavior": "rolling",
+          "ruleSummary": {
+            "zh-CN": "5 小时短周期滚动窗口 + 7 天周总量上限；若使用官方重置卡，需看卡片标注是否顺延 7 天锚点。",
+            "zh-TW": "5 小時短週期滾動視窗 + 7 天週總量上限；若使用官方重置卡，需看卡片標註是否順延 7 天錨點。",
+            "en": "5-hour rolling burst window + 7-day weekly quota; Reset Cards may either lock or shift the 7-day anchor.",
+            "ja": "5時間枠＋7日間上限の二層制。リセットカード使用時の順延有無はカード条件に準拠。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "anthropic",
+      "name": "Anthropic",
+      "products": "Claude Pro / Max · Claude Code",
+      "officialStatusUrl": "https://status.anthropic.com",
+      "officialPricingUrl": "https://www.anthropic.com/pricing",
+      "regularRule": {
+        "zh-CN": "5h 滑动窗口 + 7d 周上限 · 非高峰福利",
+        "zh-TW": "5h 滑動視窗 + 7d 週上限 · 離峰福利",
+        "en": "5h rolling + 7d weekly cap · Off-peak perks",
+        "ja": "5時間枠 + 7日間上限 · オフピーク特典"
+      },
+      "plans": [
+        {
+          "plan": "Claude Pro / Max (5x & 20x)",
+          "cycleHours": 5,
+          "cycleDays": 7,
+          "defaultBehavior": "rolling",
+          "ruleSummary": {
+            "zh-CN": "每次发送首条消息起算 5 小时滑动窗口，同时受 7 天周总量限制；官方故障补偿重置通常不顺延原周期。",
+            "zh-TW": "每次發送首條訊息起算 5 小時滑動視窗，同時受 7 天週總量限制；官方故障補償重置通常不順延原週期。",
+            "en": "5-hour session window starts on first message plus a 7-day weekly cap; outage resets usually preserve the original cycle.",
+            "ja": "初回送信から5時間のローリング枠＋7日間上限。障害補償リセットは通常、元周期を維持。"
+          }
+        },
+        {
+          "plan": "Claude Code",
+          "cycleHours": 5,
+          "cycleDays": 7,
+          "defaultBehavior": "rolling",
+          "ruleSummary": {
+            "zh-CN": "与 Claude 订阅共享 5h/7d 配额池，支持额外按量扩展额度；周末或非高峰时段常有 2x 倍率福利。",
+            "zh-TW": "與 Claude 訂閱共享 5h/7d 配額池，支援額外按量擴展額度；週末或離峰時段常有 2x 倍率福利。",
+            "en": "Shares 5h/7d pool with Claude subscription plus optional extra usage; often receives off-peak/weekend 2x boosts.",
+            "ja": "Claude本体と5h/7日枠を共有。週末やオフピーク時に2倍倍率特典が実施される傾向あり。"
+          }
+        }
+      ]
+    },
+    {
+      "id": "google",
+      "name": "Google",
+      "products": "Google AI Pro / Ultra · Gemini · Antigravity",
+      "officialStatusUrl": "https://status.cloud.google.com",
+      "officialPricingUrl": "https://one.google.com/about/google-ai-plans/",
+      "regularRule": {
+        "zh-CN": "每日重置 + 月度账单日 AI Credits",
+        "zh-TW": "每日重置 + 月度帳單日 AI Credits",
+        "en": "Daily reset + Monthly billing AI Credits",
+        "ja": "日次リセット + 月次請求日 AI Credits"
+      },
+      "plans": [
+        {
+          "plan": "Google AI Pro / Ultra",
+          "cycleHours": 24,
+          "cycleDays": 30,
+          "defaultBehavior": "fixed",
+          "ruleSummary": {
+            "zh-CN": "对话/代码模型按日或短周期恢复，月度 AI Credits 按订阅账单日固定刷新；升级档位可能触发即时重置并顺延账单日。",
+            "zh-TW": "對話/程式碼模型按日或短週期恢復，月度 AI Credits 按訂閱帳單日固定重新整理；升級方案可能觸發即時重置並順延帳單日。",
+            "en": "Chat/coding limits refresh daily or on short cycles; monthly AI Credits reset on fixed billing date unless upgrading tier.",
+            "ja": "チャット・コード枠は日次/短期回復、月次AI Creditsは請求日に固定リセット（プラン変更時は順延あり）。"
+          }
+        },
+        {
+          "plan": "Gemini CLI / AI Studio",
+          "cycleHours": 24,
+          "cycleDays": null,
+          "defaultBehavior": "fixed",
+          "ruleSummary": {
+            "zh-CN": "按太平洋时间（PT）午夜固定每日重置 RPD 免费额度，不因当日使用时间顺延。",
+            "zh-TW": "按太平洋時間（PT）午夜固定每日重置 RPD 免費額度，不因當日使用時間順延。",
+            "en": "Free RPD quota resets daily at Midnight Pacific Time (PT) on a fixed schedule.",
+            "ja": "無料RPD枠は米国太平洋時間（PT）午前0時に毎日固定リセット。"
+          }
+        }
+      ]
+    }
+  ]
+}
