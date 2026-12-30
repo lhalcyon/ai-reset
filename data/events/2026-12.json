@@ -2,468 +2,382 @@
   "month": "2026-12",
   "events": [
     {
-      "id": "anthropic-2026-12-03-weekly-reset",
-      "provider": "anthropic",
+      "id": "openai-2026-12-01-codex-reset",
+      "provider": "openai",
       "eventType": "quota_reset",
-      "dateBehavior": "fixed",
+      "dateBehavior": "shifted",
       "trigger": "auto",
-      "verification": "baseline",
-      "startAtUtc": "2026-12-03T16:00:00Z",
+      "verification": "official",
+      "startAtUtc": "2026-12-01T23:00:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["Claude Pro", "Claude Max"],
+      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
       "benefitValue": "100% Reset",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://status.anthropic.com"],
+      "sources": ["https://x.com/thsottiaux"],
       "copy": {
         "zh-CN": {
-          "title": "Claude 全档位当周额度补偿清零",
-          "summary": "因短时高负载波动，官方对付费订阅账户执行一次性当周用量清零，恢复 100% 可用配额。",
-          "shiftNote": "锁定原重置日（不顺延）：原有 7 天周重置锚点保持不变，等于白赚当期额外用量。"
+          "title": "Codex 12月初全量额度重置（Tibo 官宣）",
+          "summary": "OpenAI Codex 负责人 Tibo（@thsottiaux）宣布对订阅用户执行全量额度重置，直接恢复 100% 可用配额。",
+          "shiftNote": "可能顺延重置日：属于服务端强制全局重置（非手动重置卡），部分用户的 7 天周重置周期会从本次重置时间重新起算。"
         },
         "zh-TW": {
-          "title": "Claude 全檔位當週額度補償清零",
-          "summary": "因短時高負載波動，官方對付費訂閱帳戶執行一次性當週用量清零，恢復 100% 可用配額。",
-          "shiftNote": "鎖定原重置日（不順延）：原有 7 天週重置錨點保持不變，等同額外獲得當期用量。"
+          "title": "Codex 12月初全量額度重置（Tibo 官宣）",
+          "summary": "OpenAI Codex 負責人 Tibo（@thsottiaux）宣布對訂閱用戶執行全量額度重置，直接恢復 100% 可用配額。",
+          "shiftNote": "可能順延重置日：屬於伺服器端強制全域重置（非手動重置卡），部分用戶的 7 天週重置週期會從本次重置時間重新起算。"
         },
         "en": {
-          "title": "Claude Weekly Quota Compensation Reset",
-          "summary": "Following brief service degradation, current weekly usage counters were cleared back to 100% for paid tiers.",
-          "shiftNote": "Fixed Reset Date (No Shift): Your original 7-day weekly cycle anchor remains unchanged."
+          "title": "Codex Early-December Global Usage Reset (via Tibo)",
+          "summary": "OpenAI Codex lead Thibault 'Tibo' Sottiaux (@thsottiaux) announced a global usage refill restoring eligible accounts to 100%.",
+          "shiftNote": "Shifts Reset Date: Server-side automatic global reset (not a banked card); may restart personal 7-day rolling refresh clocks."
         },
         "ja": {
-          "title": "Claude 週間クォータ補償リセット",
-          "summary": "一時的な負荷変動への補償として、有料プランの週間使用量が100%へリセットされました。",
-          "shiftNote": "リセット日固定（延長なし）：元の7日間リセット予定日は変更されません。"
+          "title": "Codex 12月初旬グローバル枠リセット（Tibo発表）",
+          "summary": "OpenAI Codex 責任者 Tibo（@thsottiaux）が全対象ユーザーの使用枠を100%へ一斉回復。",
+          "shiftNote": "リセット日順延あり：サーバー側の自動リセットのため、個人の7日間周期タイマーが再起算される場合があります。"
         }
       }
     },
     {
-      "id": "anthropic-2026-12-weekend-2x",
-      "provider": "anthropic",
-      "eventType": "multiplier_boost",
-      "dateBehavior": "recurring",
-      "trigger": "auto",
-      "verification": "baseline",
-      "startAtUtc": "2026-12-05T00:00:00Z",
-      "endAtUtc": "2026-12-27T23:59:00Z",
-      "expiresAtUtc": "2026-12-28T00:00:00Z",
-      "plans": ["Claude Pro", "Claude Max", "Claude Code"],
-      "benefitValue": "2x Quota",
-      "consumptionOrder": "prioritize_bonus",
-      "recurrence": {
-        "frequency": "weekly",
-        "byWeekday": [6, 0],
-        "untilUtc": "2026-12-28T00:00:00Z",
-        "windowLabel": {
-          "zh-CN": "每周六 / 周日全天 2x 额度",
-          "zh-TW": "每週六 / 週日全天 2x 額度",
-          "en": "Every Sat & Sun · 2x Off-Peak Quota",
-          "ja": "毎週土・日 2倍クォータ特典"
-        }
-      },
-      "sources": ["https://www.anthropic.com/pricing"],
-      "copy": {
-        "zh-CN": {
-          "title": "周末非高峰 2x 定期倍率福利",
-          "summary": "12 月每个周六与周日自动激活双倍额度倍率（相当于 0.5x 消耗速度），覆盖 Claude 对话与 Claude Code。",
-          "shiftNote": "定期循环福利：按周末规律自动重复生效，不改变个人 5h/7d 常规重置锚点。"
-        },
-        "zh-TW": {
-          "title": "週末離峰 2x 定期倍率福利",
-          "summary": "12 月每個週六與週日自動啟用雙倍額度倍率（相當於 0.5x 消耗速度），涵蓋 Claude 與 Claude Code。",
-          "shiftNote": "定期循環福利：按週末規律自動重複生效，不改變個人 5h/7d 常規重置錨點。"
-        },
-        "en": {
-          "title": "Weekend Off-Peak 2x Recurring Quota Boost",
-          "summary": "Every Saturday and Sunday in December grants 2x effective quota (0.5x burn rate) across Claude & Claude Code.",
-          "shiftNote": "Recurring Benefit: Repeats automatically on weekends without shifting your 5h/7d anchors."
-        },
-        "ja": {
-          "title": "週末オフピーク 2倍定期クォータ特典",
-          "summary": "12月の毎週土日に自動で2倍枠（消費レート0.5倍）が適用され、Claude本体とClaude Codeが対象です。",
-          "shiftNote": "定期サイクル特典：週末ごとに自動適用され、既存の5h/7日リセット日には影響しません。"
-        }
-      }
-    },
-    {
-      "id": "openai-2026-12-08-codex-card",
-      "provider": "openai",
-      "eventType": "reset_card",
-      "dateBehavior": "shifted",
-      "trigger": "manual",
-      "verification": "baseline",
-      "startAtUtc": "2026-12-08T00:00:00Z",
-      "endAtUtc": null,
-      "expiresAtUtc": "2026-12-22T23:59:00Z",
-      "plans": ["ChatGPT Plus", "Codex"],
-      "benefitValue": "1× Reset Card",
-      "consumptionOrder": "replaces_current",
-      "recurrence": null,
-      "sources": ["https://openai.com/chatgpt/pricing/"],
-      "copy": {
-        "zh-CN": {
-          "title": "Codex 发放「7日弹性重置卡」",
-          "summary": "符合条件的订阅账户收到 1 张可随时手动激活的重置卡，激活后立即清空当前 Codex 周用量。",
-          "shiftNote": "重置后顺延重置日：手动激活重置卡后，下一次 7 天重置日将从激活时刻重新起算。"
-        },
-        "zh-TW": {
-          "title": "Codex 發放「7日彈性重置卡」",
-          "summary": "符合條件的訂閱帳戶收到 1 張可隨時手動啟用的重置卡，啟用後立即清空目前 Codex 週用量。",
-          "shiftNote": "重置後順延重置日：手動啟用重置卡後，下一次 7 天重置日將從啟用時刻重新起算。"
-        },
-        "en": {
-          "title": "Codex 7-Day Flexible Reset Card Issued",
-          "summary": "Eligible accounts received 1 manual Reset Card to wipe weekly Codex usage whenever needed.",
-          "shiftNote": "Shifts Reset Date: Activating the card restarts your next 7-day cycle from the activation timestamp."
-        },
-        "ja": {
-          "title": "Codex「7日間リセットカード」配布",
-          "summary": "対象アカウントに任意のタイミングで使えるリセットカード1枚が付与され、Codex週間枠を即座に回復できます。",
-          "shiftNote": "リセット日順延あり：カード使用時点から新たな7日周期が再計算されます。"
-        }
-      }
-    },
-    {
-      "id": "anthropic-2026-12-08-peak-reset",
-      "provider": "anthropic",
+      "id": "google-2026-12-05-antigravity-5m-reset",
+      "provider": "google",
       "eventType": "quota_reset",
       "dateBehavior": "fixed",
       "trigger": "auto",
-      "verification": "community",
-      "startAtUtc": "2026-12-08T06:00:00Z",
+      "verification": "official",
+      "startAtUtc": "2026-12-05T14:05:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["Claude Code", "Claude Max"],
+      "plans": ["Google Antigravity", "Google AI Pro", "Google AI Ultra"],
       "benefitValue": "100% Reset",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://status.anthropic.com"],
+      "sources": ["https://x.com/_mohansolo"],
       "copy": {
         "zh-CN": {
-          "title": "Claude Code 高峰限流自动回满",
-          "summary": "同日社区反馈受高峰并发限流影响的 Claude Code 活跃用户，当前窗口配额已自动恢复。",
-          "shiftNote": "锁定原重置日（不顺延）：仅恢复当前可用池，原周期重置时间保持不变。"
+          "title": "Antigravity 突破 500 万周活 · 全量 Gemini 额度重置",
+          "summary": "Google DeepMind 负责人 Varun Mohan（@_mohansolo）宣布为庆祝 Antigravity 周活跃用户突破 500 万，对全量用户执行 Gemini 额度重置。",
+          "shiftNote": "直接额度重置：里程碑式全员回血，清零当前已用配额以恢复满额体验。"
         },
         "zh-TW": {
-          "title": "Claude Code 高峰限流自動回滿",
-          "summary": "同日社群回饋受高峰併發限流影響的 Claude Code 活躍用戶，目前視窗配額已自動恢復。",
-          "shiftNote": "鎖定原重置日（不順延）：僅恢復目前可用池，原週期重置時間保持不變。"
+          "title": "Antigravity 突破 500 萬週活 · 全量 Gemini 額度重置",
+          "summary": "Google DeepMind 負責人 Varun Mohan（@_mohansolo）宣布為慶祝 Antigravity 週活躍用戶突破 500 萬，對全量用戶執行 Gemini 額度重置。",
+          "shiftNote": "直接額度重置：里程碑式全員回血，清零目前計數以恢復滿額體驗。"
         },
         "en": {
-          "title": "Claude Code Peak-Throttle Auto Refresh",
-          "summary": "Community confirmed automatic window recovery for Claude Code sessions affected by peak-hour throttling.",
-          "shiftNote": "Fixed Reset Date (No Shift): Restores current bucket without altering your scheduled reset."
+          "title": "Antigravity 5M WAU Milestone — Global Gemini Quota Reset",
+          "summary": "Google DeepMind lead Varun Mohan (@_mohansolo) announced a global Gemini quota reset celebrating 5 million weekly active users on Antigravity.",
+          "shiftNote": "Direct Quota Reset: Milestone global refill clearing current usage meters back to 100%."
         },
         "ja": {
-          "title": "Claude Code ピーク制限の自動回復",
-          "summary": "高負荷制限を受けた Claude Code ユーザーの利用枠が自動回復したことが報告されました。",
-          "shiftNote": "リセット日固定（延長なし）：元のリセット予定時刻は変更されません。"
+          "title": "Antigravity 週間500万人突破・Gemini全量枠リセット",
+          "summary": "Varun Mohan（@_mohansolo）が Antigravity の週間アクティブユーザー500万人突破を記念し、全ユーザーのGemini枠をリセット。",
+          "shiftNote": "直接クォータリセット：マイルストーン記念の一斉回復で現在の使用量がクリアされます。"
         }
       }
     },
     {
-      "id": "google-2026-12-12-bonus-credit",
-      "provider": "google",
-      "eventType": "bonus_credit",
-      "dateBehavior": "one_time",
-      "trigger": "auto",
-      "verification": "baseline",
-      "startAtUtc": "2026-12-12T02:00:00Z",
-      "endAtUtc": "2026-12-19T02:00:00Z",
-      "expiresAtUtc": "2026-12-19T02:00:00Z",
-      "plans": ["Google AI Pro", "Google AI Ultra"],
-      "benefitValue": "+1,000 Credits",
-      "consumptionOrder": "prioritize_bonus",
-      "recurrence": null,
-      "sources": ["https://one.google.com/about/google-ai-plans/"],
-      "copy": {
-        "zh-CN": {
-          "title": "Gemini 年末额外 AI Credits 赠送包",
-          "summary": "向 Pro / Ultra 账户发放 1,000 限时 AI Credits，系统优先扣除赠送池，不消耗月度基础配额。",
-          "shiftNote": "独立赠送池（不影响周期）：有效期 7 天，不会改变原有月度账单重置日。"
-        },
-        "zh-TW": {
-          "title": "Gemini 年末額外 AI Credits 贈送包",
-          "summary": "向 Pro / Ultra 帳戶發放 1,000 限時 AI Credits，系統優先扣除贈送池，不消耗月度基礎配額。",
-          "shiftNote": "獨立贈送池（不影響週期）：有效期 7 天，不會改變原有月度帳單重置日。"
-        },
-        "en": {
-          "title": "Gemini Year-End Bonus AI Credits Drop",
-          "summary": "Pro & Ultra accounts received 1,000 bonus AI Credits consumed before monthly base credits.",
-          "shiftNote": "One-Time Bonus (No Cycle Change): Valid for 7 days; monthly billing reset date stays fixed."
-        },
-        "ja": {
-          "title": "Gemini 年末ボーナス AI Credits 付与",
-          "summary": "Pro / Ultra ユーザーへ1,000 AI Creditsを追加付与。通常の月次クレジットより優先消費されます。",
-          "shiftNote": "単発ボーナス（周期不変）：7日間有効で、月次請求リセット日に影響はありません。"
-        }
-      }
-    },
-    {
-      "id": "openai-2026-12-16-promo-unlock",
-      "provider": "openai",
-      "eventType": "promo_unlock",
-      "dateBehavior": "one_time",
-      "trigger": "auto",
-      "verification": "baseline",
-      "startAtUtc": "2026-12-16T15:00:00Z",
-      "endAtUtc": "2026-12-18T15:00:00Z",
-      "expiresAtUtc": "2026-12-18T15:00:00Z",
-      "plans": ["ChatGPT Plus", "ChatGPT Team"],
-      "benefitValue": "0x Burn (48h)",
-      "consumptionOrder": "prioritize_bonus",
-      "recurrence": null,
-      "sources": ["https://openai.com/news/"],
-      "copy": {
-        "zh-CN": {
-          "title": "新推理模型 48 小时 0 消耗限时体验",
-          "summary": "发布首 48 小时内 Plus / Team 用户调用新推理模型不计入常规 3h 额度消耗，方便全量测试。",
-          "shiftNote": "独立体验活动（不改周期）：免扣额度窗口结束后自动恢复常规 3h 滚动计费。"
-        },
-        "zh-TW": {
-          "title": "新推理模型 48 小時 0 消耗限時體驗",
-          "summary": "發佈首 48 小時內 Plus / Team 用戶呼叫新推理模型不計入常規 3h 額度消耗。",
-          "shiftNote": "獨立體驗活動（不改週期）：免扣額度視窗結束後自動恢復常規 3h 滾動計費。"
-        },
-        "en": {
-          "title": "48h Zero-Burn Launch Preview for New Reasoning Model",
-          "summary": "Plus & Team tiers get 48 hours of zero-quota-burn preview access to the newly released reasoning model.",
-          "shiftNote": "One-Time Unlock (No Cycle Change): Standard 3h rolling limits remain untouched."
-        },
-        "ja": {
-          "title": "新推論モデル 48時間クォータ消費ゼロ開放",
-          "summary": "公開後48時間限定で Plus / Team ユーザーは通常枠を消費せずに新モデルを利用できます。",
-          "shiftNote": "単発イベント（周期不変）：終了後は通常の3時間ローリング枠に戻ります。"
-        }
-      }
-    },
-    {
-      "id": "anthropic-2026-12-18-policy-rolling",
+      "id": "anthropic-2026-12-21-holiday-2x-promo",
       "provider": "anthropic",
-      "eventType": "policy_change",
-      "dateBehavior": "rolling",
-      "trigger": "auto",
-      "verification": "community",
-      "startAtUtc": "2026-12-18T14:30:00Z",
-      "endAtUtc": null,
-      "expiresAtUtc": null,
-      "plans": ["Claude Code", "Claude Max"],
-      "benefitValue": "5h Rolling",
-      "consumptionOrder": "not_applicable",
-      "recurrence": null,
-      "sources": ["https://docs.anthropic.com"],
-      "copy": {
-        "zh-CN": {
-          "title": "Claude Code 5h 窗口触发起点细则更新",
-          "summary": "实测确认：5 小时窗口从首条有效工具调用起算，重置前 15 分钟在终端展示精确本地倒计时。",
-          "shiftNote": "滑动窗口顺延：每次满 5h 清零后，新的 5h 倒计时从下一次发送请求时重新起算。"
-        },
-        "zh-TW": {
-          "title": "Claude Code 5h 視窗觸發起點細則更新",
-          "summary": "實測確認：5 小時視窗從首條有效工具呼叫起算，重置前 15 分鐘於終端顯示精確倒數。",
-          "shiftNote": "滑動視窗順延：每次滿 5h 清零後，新的 5h 倒數從下一次發送請求時重新起算。"
-        },
-        "en": {
-          "title": "Claude Code 5h Window Anchor Clarification",
-          "summary": "Confirmed that the 5h window starts on your first active tool call, with a 15-minute pre-reset CLI banner.",
-          "shiftNote": "Rolling Window: After clearing, the next 5h countdown starts fresh on your next prompt."
-        },
-        "ja": {
-          "title": "Claude Code 5時間枠の起算ルール明確化",
-          "summary": "初回ツール実行から5時間計測され、リセット15分前にCLI上でカウントダウン表示されます。",
-          "shiftNote": "ローリング延長：リセット後、次の送信時点から新しい5時間枠が開始されます。"
-        }
-      }
-    },
-    {
-      "id": "anthropic-2026-12-24-holiday-card",
-      "provider": "anthropic",
-      "eventType": "reset_card",
-      "dateBehavior": "fixed",
-      "trigger": "manual",
-      "verification": "baseline",
-      "startAtUtc": "2026-12-24T00:00:00Z",
-      "endAtUtc": null,
-      "expiresAtUtc": "2026-12-31T23:59:00Z",
-      "plans": ["Claude Pro", "Claude Max"],
-      "benefitValue": "1× Holiday Card",
-      "consumptionOrder": "replaces_current",
-      "recurrence": null,
-      "sources": ["https://www.anthropic.com/news"],
-      "copy": {
-        "zh-CN": {
-          "title": "假日限时「不顺延重置卡」开放领取",
-          "summary": "所有付费账户可在 12/31 前领取 1 张假日重置卡，手动使用后立即清零当前 5h 与周用量。",
-          "shiftNote": "锁定原重置日（不顺延）：激活后立刻回满额度，但原定周重置日绝不向后推迟。"
-        },
-        "zh-TW": {
-          "title": "假日限時「不順延重置卡」開放領取",
-          "summary": "所有付費帳戶可在 12/31 前領取 1 張假日重置卡，手動使用後立即清零目前 5h 與週用量。",
-          "shiftNote": "鎖定原重置日（不順延）：啟用後立刻回滿額度，但原定週重置日絕不向後推遲。"
-        },
-        "en": {
-          "title": "Holiday Non-Shifting Reset Card Claimable",
-          "summary": "Paid tiers can claim 1 holiday Reset Card before Dec 31 to wipe both 5h and weekly usage once.",
-          "shiftNote": "Fixed Reset Date (No Shift): Using the card does NOT push back your scheduled weekly reset."
-        },
-        "ja": {
-          "title": "ホリデー限定「周期固定リセットカード」",
-          "summary": "12/31までに1回だけ5時間＋週間枠を即リセットできるカードを全有料ユーザーへ配布。",
-          "shiftNote": "リセット日固定（延長なし）：カードを使用しても本来の週間リセット日は変わりません。"
-        }
-      }
-    },
-    {
-      "id": "google-2026-12-24-holiday-boost",
-      "provider": "google",
       "eventType": "multiplier_boost",
       "dateBehavior": "one_time",
       "trigger": "auto",
-      "verification": "baseline",
-      "startAtUtc": "2026-12-24T04:00:00Z",
-      "endAtUtc": "2026-12-27T04:00:00Z",
-      "expiresAtUtc": "2026-12-27T04:00:00Z",
-      "plans": ["Google AI Ultra", "Antigravity"],
-      "benefitValue": "2x Limits (72h)",
+      "verification": "official",
+      "startAtUtc": "2026-12-21T19:00:00Z",
+      "endAtUtc": "2027-01-04T00:00:00Z",
+      "expiresAtUtc": "2027-01-04T00:00:00Z",
+      "plans": ["Claude Pro", "Claude Max", "Claude Ultra", "Claude Team", "Claude Enterprise"],
+      "benefitValue": "2x Quota (0.5x Burn)",
       "consumptionOrder": "prioritize_bonus",
       "recurrence": null,
-      "sources": ["https://blog.google/technology/ai/"],
+      "sources": ["https://www.claude.com", "https://x.com/claudeai"],
       "copy": {
         "zh-CN": {
-          "title": "假日开发者 72h 双倍速率福利",
-          "summary": "圣诞档期 Google 为 Ultra / Antigravity 订阅自动开启 72 小时 2x 额度上限。",
-          "shiftNote": "独立限时倍率（不影响周期）：72 小时结束后自动恢复常规上限，账单日不变。"
+          "title": "Claude 假日 2x 额度翻倍活动（持续至 2027-01-03 PT）",
+          "summary": "自美西 12/21 11:00 PT 至 2027-01-03 16:00 PT，符合条件的付费订阅用量按 0.5x 半速计入 5h 与周上限（等效 2x 额度），自动生效；Free 与 API 不参与。",
+          "shiftNote": "不影响原重置日：活动期间自动按半倍扣减，不会清零既有进度条，也不会改变原有的 5h/周重置周期。"
         },
         "zh-TW": {
-          "title": "假日開發者 72h 雙倍速率福利",
-          "summary": "聖誕檔期 Google 為 Ultra / Antigravity 訂閱自動開啟 72 小時 2x 額度上限。",
-          "shiftNote": "獨立限時倍率（不影響週期）：72 小時結束後自動恢復常規上限，帳單日不變。"
+          "title": "Claude 假日 2x 額度翻倍活動（持續至 2027-01-03 PT）",
+          "summary": "自美西 12/21 11:00 PT 至 2027-01-03 16:00 PT，符合條件的付費訂閱用量按 0.5x 半速計入 5h 與週上限（等效 2x 額度），自動生效；Free 與 API 不參與。",
+          "shiftNote": "不影響原重置日：活動期間自動按半倍扣減，不會清零既有進度條，也不會改變原有的 5h/週重置週期。"
         },
         "en": {
-          "title": "Holiday 72h 2x Developer Quota Boost",
-          "summary": "Google automatically doubled rate & quota ceilings for Ultra and Antigravity users for 72 hours.",
-          "shiftNote": "One-Time Boost (No Cycle Change): Reverts cleanly after 72h without moving billing date."
+          "title": "Claude Holiday 2x Usage Promotion (Through Jan 3, 2027 PT)",
+          "summary": "From Dec 21 11:00 AM PT to Jan 3, 2027 4:00 PM PT, eligible paid plans automatically count usage at 0.5x speed toward 5-hour and weekly limits (2x effective quota). Excludes Free & API.",
+          "shiftNote": "No Cycle Shift: Auto-applied 0.5x burn rate does not alter your existing 5-hour or weekly reset schedules."
         },
         "ja": {
-          "title": "ホリデー開発者向け 72時間 2倍ブースト",
-          "summary": "Ultra / Antigravity 契約者に対し、72時間限定で上限が2倍に引き上げられました。",
-          "shiftNote": "単発ブースト（周期不変）：終了後は通常上限へ戻り、請求日は変わりません。"
+          "title": "Claude ホリデー2倍クォータ特典（2027/1/3 PTまで）",
+          "summary": "12/21 11:00 PT〜1/3 16:00 PTの期間中、有料プランの5時間・週間枠消費が自動で0.5倍（実質2倍枠）に。FreeおよびAPIは対象外。",
+          "shiftNote": "周期への影響なし：既存の5時間・週間リセットスケジュールは維持されます。"
         }
       }
     },
     {
-      "id": "openai-2026-12-30-ny-card",
-      "provider": "openai",
-      "eventType": "reset_card",
-      "dateBehavior": "shifted",
-      "trigger": "manual",
-      "verification": "baseline",
-      "startAtUtc": "2026-12-30T01:00:00Z",
-      "endAtUtc": null,
-      "expiresAtUtc": "2027-01-07T01:00:00Z",
-      "plans": ["Codex", "ChatGPT Plus"],
-      "benefitValue": "1× Reset Card",
-      "consumptionOrder": "replaces_current",
-      "recurrence": null,
-      "sources": ["https://openai.com/news/"],
-      "copy": {
-        "zh-CN": {
-          "title": "跨年开发者「弹性重置卡」已发放",
-          "summary": "面向高频编程用户发放跨年重置券，手动激活后立即清空本周用量并开启全新 7 日窗口。",
-          "shiftNote": "重置后顺延重置日：激活后下一次重置日顺延至「激活时间 + 7 天」。"
-        },
-        "zh-TW": {
-          "title": "跨年開發者「彈性重置卡」已發放",
-          "summary": "面向高頻程式開發用戶發放跨年重置券，手動啟用後立即清空本週用量並開啟全新 7 日視窗。",
-          "shiftNote": "重置後順延重置日：啟用後下一次重置日順延至「啟用時間 + 7 天」。"
-        },
-        "en": {
-          "title": "New Year Dev Flexible Reset Card Live",
-          "summary": "Issued to active coding subscribers; manually clear weekly usage and launch a fresh 7-day cycle.",
-          "shiftNote": "Shifts Reset Date: Next reset anchor recalculates to activation time + 7 days."
-        },
-        "ja": {
-          "title": "年末年始 開発者向け「延長型リセットカード」",
-          "summary": "コーディング利用者向けリセットカード。使用すると使用量がクリアされ新たな7日枠が始まります。",
-          "shiftNote": "リセット日順延あり：使用時点から +7 日後に次回リセット日が移動します。"
-        }
-      }
-    },
-    {
-      "id": "anthropic-2026-12-30-rollout-reset",
+      "id": "anthropic-2026-12-21-holiday-reset-card",
       "provider": "anthropic",
-      "eventType": "quota_reset",
-      "dateBehavior": "rolling",
-      "trigger": "auto",
-      "verification": "community",
-      "startAtUtc": "2026-12-30T05:00:00Z",
-      "endAtUtc": null,
-      "expiresAtUtc": null,
-      "plans": ["Claude Pro", "Claude Code"],
-      "benefitValue": "5h Reset",
+      "eventType": "reset_card",
+      "dateBehavior": "fixed",
+      "trigger": "manual",
+      "verification": "official",
+      "startAtUtc": "2026-12-21T19:00:00Z",
+      "endAtUtc": "2026-12-25T07:59:00Z",
+      "expiresAtUtc": "2026-12-25T07:59:00Z",
+      "plans": ["Claude Pro", "Claude Max", "Claude Ultra", "Claude Team", "Claude Enterprise"],
+      "benefitValue": "1× Manual Reset",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://status.anthropic.com"],
+      "sources": ["https://www.claude.com", "https://x.com/claudeai"],
       "copy": {
         "zh-CN": {
-          "title": "年末版本更新 5h 窗口提前清零",
-          "summary": "社区实测年末版本切换期间，当前 5h 滑动窗口已提前清零释放满额配额。",
-          "shiftNote": "滑动窗口顺延：清零后待你下一次发送请求时，重新开启 5 小时计时。"
+          "title": "Claude 假日一次性「手动重置卡」（限 12/24 23:59 PT 前使用）",
+          "summary": "12/21 10:00 PT 前开通的符合条件付费账户，可在 Settings > Usage 中手动触发 1 次完整额度清零（清空现有 5h 与周用量条）。",
+          "shiftNote": "锁定原重置日（不顺延）：属于手动重置卡，点击清空当前用量条后不会顺延或打乱原本的常规重置周期；需在 12/24 23:59 PT（北京时间 12/25 15:59）前使用，逾期作废。"
         },
         "zh-TW": {
-          "title": "年末版本更新 5h 視窗提前清零",
-          "summary": "社群實測年末版本切換期間，目前 5h 滑動視窗已提前清零釋放滿額配額。",
-          "shiftNote": "滑動視窗順延：清零後待你下一次發送請求時，重新開啟 5 小時計時。"
+          "title": "Claude 假日一次性「手動重置卡」（限 12/24 23:59 PT 前使用）",
+          "summary": "12/21 10:00 PT 前開通的符合條件付費帳戶，可在 Settings > Usage 中手動觸發 1 次完整額度清零（清空現有 5h 與週用量條）。",
+          "shiftNote": "鎖定原重置日（不順延）：屬於手動重置卡，點擊清空後不會順延原本常規重置週期；需在 12/24 23:59 PT 前使用，逾期作廢。"
         },
         "en": {
-          "title": "Year-End Release 5h Window Cleared",
-          "summary": "Community confirmed active 5h rolling counters cleared during the year-end release rollout.",
-          "shiftNote": "Rolling Window: Next 5h countdown begins on your next prompt after the clear."
+          "title": "Claude One-Time Manual Holiday Reset Card (Expires Dec 24 PT)",
+          "summary": "Eligible paid accounts created before Dec 21 10:00 AM PT received a one-time manual limit reset button in Settings > Usage to clear existing 5-hour and weekly meters.",
+          "shiftNote": "Fixed Reset Date (No Shift): Manual reset card clears active usage bars without altering normal rolling refresh schedules. Hard deadline: Dec 24, 2026 11:59 PM PT."
         },
         "ja": {
-          "title": "年末アップデートに伴う5時間枠クリア",
-          "summary": "年末リリース展開に伴い、進行中の5時間枠カウンターが早期リセットされました。",
-          "shiftNote": "ローリング延長：次回メッセージ送信時から新しい5時間計測が始まります。"
+          "title": "Claude ホリデー1回限り「手動リセットカード」（12/24 PT締切）",
+          "summary": "12/21 10:00 PT以前に対象有料プランを契約していたアカウント向けに、Settings > Usage から1回手動で5時間・週間枠を全クリアできるボタンを配布。",
+          "shiftNote": "リセット日固定（延長なし）：手動使用しても通常のリセット周期は維持されます（12/24 23:59 PT失効）。"
         }
       }
     },
     {
-      "id": "google-2026-12-30-yearend-refresh",
+      "id": "google-2026-12-24-antigravity-christmas-reset",
       "provider": "google",
       "eventType": "quota_reset",
       "dateBehavior": "fixed",
       "trigger": "auto",
-      "verification": "baseline",
-      "startAtUtc": "2026-12-30T09:00:00Z",
+      "verification": "official",
+      "startAtUtc": "2026-12-24T20:00:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["Google AI Pro", "Google AI Ultra"],
-      "benefitValue": "100% Refresh",
+      "plans": ["Google Antigravity", "Google AI Pro", "Google AI Ultra"],
+      "benefitValue": "100% Holiday Refill",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://status.cloud.google.com"],
+      "sources": ["https://x.com/_mohansolo"],
       "copy": {
         "zh-CN": {
-          "title": "Gemini 年末全量配额统一刷新",
-          "summary": "对 Pro / Ultra 全量订阅执行年末配额刷新，三家同日重置可在右侧快捷栏切换核对。",
-          "shiftNote": "锁定原重置日（不顺延）：月度账单重置锚点维持原样，不向后推迟。"
+          "title": "Google Antigravity 平安夜全量 100% 额度重置（不顺延周期）",
+          "summary": "Varun Mohan 团队在平安夜为 Antigravity 全球开发者推送 100% Gemini 配额回满（输入框彩蛋出现圣诞帽图标）。",
+          "shiftNote": "锁定原重置日（不顺延）：Google 专门调整了后端逻辑，本次圣诞福利回满不会顺延或重置用户原有的 7 天刷新计时器。"
         },
         "zh-TW": {
-          "title": "Gemini 年末全量配額統一重新整理",
-          "summary": "對 Pro / Ultra 全量訂閱執行年末配額重新整理，三家同日重置可在右側快捷欄切換核對。",
-          "shiftNote": "鎖定原重置日（不順延）：月度帳單重置錨點維持原樣，不向後推遲。"
+          "title": "Google Antigravity 平安夜全量 100% 額度重置（不順延週期）",
+          "summary": "Varun Mohan 團隊在平安夜為 Antigravity 全球開發者推送 100% Gemini 配額回滿（輸入框彩蛋出現聖誕帽圖示）。",
+          "shiftNote": "鎖定原重置日（不順延）：Google 專門調整了後端邏輯，本次聖誕福利回滿不會順延或重置用戶原有的 7 天重新整理計時器。"
         },
         "en": {
-          "title": "Gemini Year-End Full Quota Refresh",
-          "summary": "Year-end quota refresh across Google AI Pro & Ultra plans; compare same-day resets via the switcher.",
-          "shiftNote": "Fixed Reset Date (No Shift): Monthly billing reset anchor stays completely unchanged."
+          "title": "Google Antigravity Christmas Eve 100% Quota Refill (Fixed Timer)",
+          "summary": "Led by Varun Mohan, Google pushed a global Christmas Eve 100% Gemini quota refill in Antigravity (marked by a Santa hat icon in the prompt box).",
+          "shiftNote": "Fixed Reset Date (No Shift): Backend adjusted specifically so this bonus holiday refill does NOT push back or reset existing 7-day weekly refresh timers."
         },
         "ja": {
-          "title": "Gemini 年末クォータ一斉リフレッシュ",
-          "summary": "Google AI Pro / Ultra 全体で年末クォータが一斉回復されました。",
-          "shiftNote": "リセット日固定（延長なし）：通常の月次請求リセット日は変更されません。"
+          "title": "Google Antigravity クリスマスイブ100%枠回復（周期固定）",
+          "summary": "Varun Mohan 率いるチームがクリスマスイブに Antigravity 向け Gemini クォータを全量100%回復（プロンプト欄にサンタ帽アイコン表示）。",
+          "shiftNote": "リセット日固定（延長なし）：バックエンド改善により、既存の7日間リセットタイマーを延長・上書きせずに回復します。"
+        }
+      }
+    },
+    {
+      "id": "openai-2026-12-25-codex-christmas-reset-1",
+      "provider": "openai",
+      "eventType": "quota_reset",
+      "dateBehavior": "shifted",
+      "trigger": "auto",
+      "verification": "official",
+      "startAtUtc": "2026-12-25T23:00:00Z",
+      "endAtUtc": null,
+      "expiresAtUtc": null,
+      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
+      "benefitValue": "Holiday Reset #1",
+      "consumptionOrder": "replaces_current",
+      "recurrence": null,
+      "sources": ["https://x.com/thsottiaux"],
+      "copy": {
+        "zh-CN": {
+          "title": "OpenAI Codex 圣诞连环重置 #1（Tibo 官宣）",
+          "summary": "圣诞节当天 Tibo（@thsottiaux）启动假日连环重置第一弹，服务端全局自动将 Codex / ChatGPT 共享额度回满至 100%。",
+          "shiftNote": "重置后顺延重置日：属于服务端自动全局重置（非可选重置卡），会重新起算个人 7 天周刷新时钟，若当时余量仍高可能推迟原定下轮刷新。"
+        },
+        "zh-TW": {
+          "title": "OpenAI Codex 聖誕連環重置 #1（Tibo 官宣）",
+          "summary": "聖誕節當天 Tibo（@thsottiaux）啟動假日連環重置第一彈，伺服器端全域自動將 Codex / ChatGPT 共享額度回滿至 100%。",
+          "shiftNote": "重置後順延重置日：屬於伺服器端自動全域重置（非可選重置卡），會重新起算個人 7 天週重新整理時鐘。"
+        },
+        "en": {
+          "title": "OpenAI Codex Christmas Global Reset #1 (via Tibo)",
+          "summary": "Thibault 'Tibo' Sottiaux (@thsottiaux) kicked off the Christmas holiday reset streak with an automatic server-side global 100% refill for Codex & ChatGPT.",
+          "shiftNote": "Shifts Reset Date: Automatic global reset (not a banked reset card) restarts users' 7-day weekly refresh clock from the reset time."
+        },
+        "ja": {
+          "title": "OpenAI Codex クリスマス連続リセット #1（Tibo発表）",
+          "summary": "Tibo（@thsottiaux）によるホリデー連続リセット第1弾。Codex / ChatGPT の使用枠が自動で100%へ回復。",
+          "shiftNote": "リセット日順延あり：手動カードではなく強制自動リセットのため、7日間の週間周期がリセット時点から再起算されます。"
+        }
+      }
+    },
+    {
+      "id": "openai-2026-12-26-codex-christmas-reset-2",
+      "provider": "openai",
+      "eventType": "quota_reset",
+      "dateBehavior": "shifted",
+      "trigger": "auto",
+      "verification": "official",
+      "startAtUtc": "2026-12-26T23:30:00Z",
+      "endAtUtc": null,
+      "expiresAtUtc": null,
+      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
+      "benefitValue": "Holiday Reset #2",
+      "consumptionOrder": "replaces_current",
+      "recurrence": null,
+      "sources": ["https://x.com/thsottiaux"],
+      "copy": {
+        "zh-CN": {
+          "title": "OpenAI Codex 圣诞连环重置 #2（连续第二天）",
+          "summary": "Tibo 连续第二天执行全局额度重置，期间部分 Plus 用户曾短时延迟到账，随后修复并全量生效。",
+          "shiftNote": "重置后顺延重置日：同样为服务端自动覆盖式全局重置，会同步顺延 7 天周重置计时。"
+        },
+        "zh-TW": {
+          "title": "OpenAI Codex 聖誕連環重置 #2（連續第二天）",
+          "summary": "Tibo 連續第二天執行全域額度重置，期間部分 Plus 用戶曾短時延遲到帳，隨後修復並全量生效。",
+          "shiftNote": "重置後順延重置日：同樣為伺服器端自動覆蓋式全域重置，會同步順延 7 天週重置計時。"
+        },
+        "en": {
+          "title": "OpenAI Codex Christmas Global Reset #2 (Day 2 Streak)",
+          "summary": "Second consecutive automatic global Codex reset announced by Tibo; brief rollout snag for some Plus accounts was quickly resolved.",
+          "shiftNote": "Shifts Reset Date: Forced server-side global refill resets and shifts the rolling 7-day window forward."
+        },
+        "ja": {
+          "title": "OpenAI Codex クリスマス連続リセット #2（2日連続）",
+          "summary": "Tiboによる2日連続のグローバル枠リセット。一部Plusユーザーでの反映遅延も速やかに解消されました。",
+          "shiftNote": "リセット日順延あり：自動グローバルリセットにより7日周期の起算点が更新されます。"
+        }
+      }
+    },
+    {
+      "id": "openai-2026-12-27-codex-christmas-reset-3",
+      "provider": "openai",
+      "eventType": "quota_reset",
+      "dateBehavior": "shifted",
+      "trigger": "auto",
+      "verification": "official",
+      "startAtUtc": "2026-12-28T00:00:00Z",
+      "endAtUtc": null,
+      "expiresAtUtc": null,
+      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
+      "benefitValue": "Holiday Reset #3",
+      "consumptionOrder": "replaces_current",
+      "recurrence": null,
+      "sources": ["https://x.com/thsottiaux"],
+      "copy": {
+        "zh-CN": {
+          "title": "OpenAI Codex 圣诞连环重置 #3（美西 12/27 16:00 PT）",
+          "summary": "假日周末第三波连续全局重置于美西 12/27 16:00 PT（北京时间 12/28 08:00）上线，再次将 Codex 用量回满。",
+          "shiftNote": "重置后顺延重置日：服务端自动全局重置，个人 7 天周期按本次重置时刻顺延。"
+        },
+        "zh-TW": {
+          "title": "OpenAI Codex 聖誕連環重置 #3（美西 12/27 16:00 PT）",
+          "summary": "假日週末第三波連續全域重置於美西 12/27 16:00 PT（台北/北京時間 12/28 08:00）上線，再次將 Codex 用量回滿。",
+          "shiftNote": "重置後順延重置日：伺服器端自動全域重置，個人 7 天週期按本次重置時刻順延。"
+        },
+        "en": {
+          "title": "OpenAI Codex Holiday Global Reset #3 (Dec 27 4:00 PM PT)",
+          "summary": "Third consecutive holiday global Codex reset went live around 4:00 PM PST on Dec 27 (Dec 28 00:00 UTC).",
+          "shiftNote": "Shifts Reset Date: Automatic global reset shifts users' 7-day weekly refresh window forward."
+        },
+        "ja": {
+          "title": "OpenAI Codex ホリデー連続リセット #3（12/27 16:00 PT）",
+          "summary": "ホリデー週末3連続となるCodex全量リセットが米国西海岸時間12/27 16:00（日本時間12/28 09:00）に実施。",
+          "shiftNote": "リセット日順延あり：自動グローバルリセットにより次回7日リセット日が順延されます。"
+        }
+      }
+    },
+    {
+      "id": "openai-2026-12-28-codex-christmas-reset-4",
+      "provider": "openai",
+      "eventType": "quota_reset",
+      "dateBehavior": "shifted",
+      "trigger": "auto",
+      "verification": "official",
+      "startAtUtc": "2026-12-29T00:00:00Z",
+      "endAtUtc": null,
+      "expiresAtUtc": null,
+      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
+      "benefitValue": "Holiday Reset #4",
+      "consumptionOrder": "replaces_current",
+      "recurrence": null,
+      "sources": ["https://x.com/thsottiaux"],
+      "copy": {
+        "zh-CN": {
+          "title": "OpenAI Codex 圣诞连环重置 #4（美西 12/28 16:00 PT）",
+          "summary": "连续第四天全局额度重置于美西 12/28 16:00 PT（北京时间 12/29 08:00）生效，持续释放高频 Agent 编码额度。",
+          "shiftNote": "重置后顺延重置日：属于服务端自动全局重置，同步顺延 7 天周重置锚点。"
+        },
+        "zh-TW": {
+          "title": "OpenAI Codex 聖誕連環重置 #4（美西 12/28 16:00 PT）",
+          "summary": "連續第四天全域額度重置於美西 12/28 16:00 PT（台北/北京時間 12/29 08:00）生效，持續釋放高頻 Agent 編碼額度。",
+          "shiftNote": "重置後順延重置日：屬於伺服器端自動全域重置，同步順延 7 天週重置錨點。"
+        },
+        "en": {
+          "title": "OpenAI Codex Holiday Global Reset #4 (Dec 28 4:00 PM PT)",
+          "summary": "Fourth consecutive daily global Codex reset rolled out around 4:00 PM PST on Dec 28 (Dec 29 00:00 UTC).",
+          "shiftNote": "Shifts Reset Date: Automatic global refill restarts the 7-day weekly quota window."
+        },
+        "ja": {
+          "title": "OpenAI Codex ホリデー連続リセット #4（12/28 16:00 PT）",
+          "summary": "4日連続のCodexグローバルリセットが12/28 16:00 PT（日本時間12/29 09:00）に適用されました。",
+          "shiftNote": "リセット日順延あり：自動グローバルリセットのため7日間周期が再起算されます。"
+        }
+      }
+    },
+    {
+      "id": "openai-2026-12-29-codex-christmas-reset-5",
+      "provider": "openai",
+      "eventType": "quota_reset",
+      "dateBehavior": "shifted",
+      "trigger": "auto",
+      "verification": "official",
+      "startAtUtc": "2026-12-30T00:00:00Z",
+      "endAtUtc": null,
+      "expiresAtUtc": null,
+      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
+      "benefitValue": "Holiday Reset #5",
+      "consumptionOrder": "replaces_current",
+      "recurrence": null,
+      "sources": ["https://x.com/thsottiaux"],
+      "copy": {
+        "zh-CN": {
+          "title": "OpenAI Codex 圣诞连环重置 #5（美西 12/29 16:00 PT）",
+          "summary": "年末假日连环重置第五弹于美西 12/29 16:00 PT（北京时间 12/30 08:00）落地，连续五天为 Codex 开发者全量回血。",
+          "shiftNote": "重置后顺延重置日：属于服务端自动全局重置（非手动重置卡），社区热议希望未来默认改为不顺延周期的重置卡。"
+        },
+        "zh-TW": {
+          "title": "OpenAI Codex 聖誕連環重置 #5（美西 12/29 16:00 PT）",
+          "summary": "年末假日連環重置第五彈於美西 12/29 16:00 PT（台北/北京時間 12/30 08:00）落地，連續五天為 Codex 開發者全量回血。",
+          "shiftNote": "重置後順延重置日：屬於伺服器端自動全域重置（非手動重置卡），社群熱議希望未來預設改為不順延週期的重置卡。"
+        },
+        "en": {
+          "title": "OpenAI Codex Holiday Global Reset #5 (Dec 29 4:00 PM PT)",
+          "summary": "Fifth consecutive holiday global Codex reset landed around 4:00 PM PST on Dec 29 (Dec 30 00:00 UTC).",
+          "shiftNote": "Shifts Reset Date: Automatic global reset (not banked) shifts the 7-day refresh timer forward."
+        },
+        "ja": {
+          "title": "OpenAI Codex ホリデー連続リセット #5（12/29 16:00 PT）",
+          "summary": "5日連続となるCodexグローバルリセットが12/29 16:00 PT（日本時間12/30 09:00）に実施されました。",
+          "shiftNote": "リセット日順延あり：自動グローバルリセットにより7日間タイマーが順延されます。"
         }
       }
     }
