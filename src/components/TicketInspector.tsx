@@ -79,8 +79,16 @@ export function TicketInspector({
         </div>
       )}
 
-      {/* Ticket Header */}
-      <div className="p-5 space-y-3" style={{ background: `var(--p-${event.provider}-bg)` }}>
+      {/* Ticket Header + Body (Keyed by instanceId for crisp reveal + shimmer on card/boost) */}
+      <div key={`${selected.instanceId}-${timezone}`} className="anim-ticket-reveal flex flex-col">
+      <div
+        className={`p-5 space-y-3 ${
+          event.eventType === 'reset_card' || event.eventType === 'multiplier_boost'
+            ? 'ticket-shimmer-wrap'
+            : ''
+        }`}
+        style={{ background: `var(--p-${event.provider}-bg)` }}
+      >
         <div className="flex items-center justify-between gap-2">
           <div
             className="inline-flex items-center gap-2 px-3 py-1.5 rounded-xl font-bold text-xs shadow-sm"
@@ -244,6 +252,7 @@ export function TicketInspector({
             </div>
           </div>
         )}
+      </div>
       </div>
     </aside>
   );

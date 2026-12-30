@@ -44,6 +44,7 @@ export default function App() {
   const [timezone, setTimezone] = useState<string>(userTz);
   const [year, setYear] = useState<number>(initialYm.year);
   const [month, setMonth] = useState<number>(initialYm.month);
+  const [monthNavDir, setMonthNavDir] = useState<'next' | 'prev' | 'none'>('none');
   const [viewMode, setViewMode] = useState<'calendar' | 'list'>('calendar');
   const [providerFilter, setProviderFilter] = useState<ProviderId | 'all'>('all');
   const [typeFilter, setTypeFilter] = useState<EventType | 'all'>('all');
@@ -108,11 +109,13 @@ export default function App() {
       nextYear -= 1;
     }
     if (compareYearMonth(nextYear, nextMonth, minYm.year, minYm.month) < 0) return;
+    setMonthNavDir(delta > 0 ? 'next' : 'prev');
     setYear(nextYear);
     setMonth(nextMonth);
   };
 
   const handleJumpToday = () => {
+    setMonthNavDir('none');
     const nowLocal = parseInTimezone(new Date().toISOString(), timezone);
     if (compareYearMonth(nowLocal.year, nowLocal.month, minYm.year, minYm.month) < 0) {
       setYear(minYm.year);
@@ -146,6 +149,7 @@ export default function App() {
             timezone={timezone}
             year={year}
             month={month}
+            monthNavDir={monthNavDir}
             minYear={minYm.year}
             minMonth={minYm.month}
             viewMode={viewMode}

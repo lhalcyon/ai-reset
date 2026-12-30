@@ -50,11 +50,11 @@ export function HeaderBar({
             <div className="flex items-center gap-1.5 flex-wrap">
               <h1 className="text-sm sm:text-base font-bold tracking-tight leading-none">ResetPulse</h1>
               <span
-                className="text-xs px-1.5 py-0.5 rounded-full font-medium inline-flex items-center gap-1 leading-none"
+                className="text-xs px-2 py-0.5 rounded-full font-medium inline-flex items-center gap-1.5 leading-none"
                 style={{ background: 'var(--p-openai-bg)', color: 'var(--p-openai)' }}
                 title={`${t.lastSyncedLabel}: ${lastSyncLocal.dateStr} ${lastSyncLocal.timeStr}`}
               >
-                <span>●</span>
+                <span className="radar-dot" aria-hidden="true" />
                 <span className="hidden md:inline">{t.hourlyBadge(META.syncIntervalHours)}</span>
                 <span className="md:hidden">{META.syncIntervalHours}h</span>
               </span>
@@ -87,7 +87,7 @@ export function HeaderBar({
           <button
             type="button"
             onClick={onToggleMode}
-            className="w-8 h-8 rounded-xl flex items-center justify-center text-sm cursor-pointer"
+            className="w-8 h-8 rounded-xl flex items-center justify-center text-sm cursor-pointer active:scale-95 transition-transform"
             style={{
               background: 'var(--g-card-sub)',
               border: '1px solid var(--g-border)',
@@ -96,7 +96,7 @@ export function HeaderBar({
             title={mode === 'dark' ? t.labels.dayMode : t.labels.nightMode}
             aria-label="Toggle theme"
           >
-            {mode === 'dark' ? '☀️' : '🌙'}
+            <span key={mode} className="anim-theme-icon">{mode === 'dark' ? '☀️' : '🌙'}</span>
           </button>
         </div>
       </div>
@@ -179,7 +179,7 @@ export function HeaderBar({
         <button
           type="button"
           onClick={onToggleMode}
-          className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-opacity hover:opacity-85 shrink-0"
+          className="hidden sm:inline-flex items-center gap-1.5 px-2.5 py-1.5 rounded-xl text-xs font-semibold cursor-pointer transition-all hover:opacity-85 active:scale-95 shrink-0"
           style={{
             background: 'var(--g-card-sub)',
             border: '1px solid var(--g-border)',
@@ -187,7 +187,7 @@ export function HeaderBar({
           }}
           title={shortTzOffset}
         >
-          <span>{mode === 'dark' ? '☀️' : '🌙'}</span>
+          <span key={mode} className="anim-theme-icon">{mode === 'dark' ? '☀️' : '🌙'}</span>
           <span>{mode === 'dark' ? t.labels.dayMode : t.labels.nightMode}</span>
         </button>
       </div>

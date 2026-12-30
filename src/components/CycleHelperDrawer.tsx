@@ -105,12 +105,12 @@ export function CycleHelperDrawer({
 
   return (
     <div
-      className="fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
+      className="anim-backdrop-in fixed inset-0 z-50 flex items-center justify-center p-3 sm:p-6"
       style={{ background: 'rgba(2, 6, 23, 0.55)', backdropFilter: 'blur(6px)' }}
       onClick={onClose}
     >
       <div
-        className="glass-panel rounded-2xl w-full max-w-2xl max-h-[86vh] overflow-y-auto p-5 space-y-4"
+        className="anim-drawer-in glass-panel rounded-2xl w-full max-w-2xl max-h-[86vh] overflow-y-auto p-5 space-y-4"
         onClick={(e) => e.stopPropagation()}
       >
         {/* Header */}
