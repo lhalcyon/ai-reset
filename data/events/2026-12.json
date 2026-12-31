@@ -8,14 +8,23 @@
       "dateBehavior": "shifted",
       "trigger": "auto",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-01T18:00:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["Google Antigravity", "Google AI Pro", "Google AI Ultra"],
+      "plans": [
+        "Google Antigravity",
+        "Google AI Pro",
+        "Google AI Ultra"
+      ],
       "benefitValue": "100% Reset",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://x.com/_mohansolo", "https://discuss.ai.google.dev"],
+      "sources": [
+        "https://x.com/_mohansolo",
+        "https://discuss.ai.google.dev"
+      ],
       "copy": {
         "zh-CN": {
           "title": "Google Antigravity 12月初全局 Gemini 额度重置",
@@ -46,14 +55,22 @@
       "dateBehavior": "shifted",
       "trigger": "auto",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-02T22:00:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
+      "plans": [
+        "ChatGPT Plus",
+        "ChatGPT Pro",
+        "Codex"
+      ],
       "benefitValue": "100% Reset",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://x.com/thsottiaux"],
+      "sources": [
+        "https://x.com/thsottiaux"
+      ],
       "copy": {
         "zh-CN": {
           "title": "OpenAI Codex 12/02 全局额度重置（48h 双连发 #1）",
@@ -84,14 +101,22 @@
       "dateBehavior": "shifted",
       "trigger": "auto",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-03T22:00:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
+      "plans": [
+        "ChatGPT Plus",
+        "ChatGPT Pro",
+        "Codex"
+      ],
       "benefitValue": "100% Reset",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://x.com/thsottiaux"],
+      "sources": [
+        "https://x.com/thsottiaux"
+      ],
       "copy": {
         "zh-CN": {
           "title": "OpenAI Codex 12/03 全局额度重置（48h 双连发 #2）",
@@ -122,14 +147,22 @@
       "dateBehavior": "fixed",
       "trigger": "auto",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-05T14:05:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["Google Antigravity", "Google AI Pro", "Google AI Ultra"],
+      "plans": [
+        "Google Antigravity",
+        "Google AI Pro",
+        "Google AI Ultra"
+      ],
       "benefitValue": "100% Reset",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://x.com/_mohansolo"],
+      "sources": [
+        "https://x.com/_mohansolo"
+      ],
       "copy": {
         "zh-CN": {
           "title": "Antigravity 突破 500 万周活 · 全量 Gemini 额度重置",
@@ -160,14 +193,22 @@
       "dateBehavior": "shifted",
       "trigger": "auto",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-12T20:00:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
+      "plans": [
+        "ChatGPT Plus",
+        "ChatGPT Pro",
+        "Codex"
+      ],
       "benefitValue": "100% Reset",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://x.com/thsottiaux"],
+      "sources": [
+        "https://x.com/thsottiaux"
+      ],
       "copy": {
         "zh-CN": {
           "title": "GPT-6.3 Astra 发布日 · Codex 全局额度重置",
@@ -198,14 +239,23 @@
       "dateBehavior": "one_time",
       "trigger": "auto",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-12T20:05:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
+      "plans": [
+        "ChatGPT Plus",
+        "ChatGPT Pro",
+        "Codex"
+      ],
       "benefitValue": "3x Allowance",
       "consumptionOrder": "prioritize_bonus",
       "recurrence": null,
-      "sources": ["https://x.com/thsottiaux", "https://openai.com"],
+      "sources": [
+        "https://x.com/thsottiaux",
+        "https://openai.com"
+      ],
       "copy": {
         "zh-CN": {
           "title": "GPT-6.3 Astra 首发配套 3x 额度倍率加成",
@@ -236,14 +286,22 @@
       "dateBehavior": "shifted",
       "trigger": "auto",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-19T22:00:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
+      "plans": [
+        "ChatGPT Plus",
+        "ChatGPT Pro",
+        "Codex"
+      ],
       "benefitValue": "100% Weekend Reset",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://x.com/thsottiaux"],
+      "sources": [
+        "https://x.com/thsottiaux"
+      ],
       "copy": {
         "zh-CN": {
           "title": "OpenAI Codex 12/19 周末全局额度重置",
@@ -274,14 +332,25 @@
       "dateBehavior": "one_time",
       "trigger": "auto",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-21T19:00:00Z",
       "endAtUtc": "2027-01-04T00:00:00Z",
       "expiresAtUtc": "2027-01-04T00:00:00Z",
-      "plans": ["Claude Pro", "Claude Max", "Claude Ultra", "Claude Team", "Claude Enterprise"],
+      "plans": [
+        "Claude Pro",
+        "Claude Max",
+        "Claude Ultra",
+        "Claude Team",
+        "Claude Enterprise"
+      ],
       "benefitValue": "2x Quota (0.5x Burn)",
       "consumptionOrder": "prioritize_bonus",
       "recurrence": null,
-      "sources": ["https://www.claude.com", "https://x.com/claudeai"],
+      "sources": [
+        "https://www.claude.com",
+        "https://x.com/claudeai"
+      ],
       "copy": {
         "zh-CN": {
           "title": "Claude 假日 2x 额度翻倍活动（持续至 2027-01-03 PT）",
@@ -312,14 +381,25 @@
       "dateBehavior": "fixed",
       "trigger": "manual",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-21T19:00:00Z",
       "endAtUtc": "2026-12-25T07:59:00Z",
       "expiresAtUtc": "2026-12-25T07:59:00Z",
-      "plans": ["Claude Pro", "Claude Max", "Claude Ultra", "Claude Team", "Claude Enterprise"],
+      "plans": [
+        "Claude Pro",
+        "Claude Max",
+        "Claude Ultra",
+        "Claude Team",
+        "Claude Enterprise"
+      ],
       "benefitValue": "1× Manual Reset",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://www.claude.com", "https://x.com/claudeai"],
+      "sources": [
+        "https://www.claude.com",
+        "https://x.com/claudeai"
+      ],
       "copy": {
         "zh-CN": {
           "title": "Claude 假日一次性「手动重置卡」（限 12/24 23:59 PT 前使用）",
@@ -350,14 +430,22 @@
       "dateBehavior": "fixed",
       "trigger": "auto",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-24T20:00:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["Google Antigravity", "Google AI Pro", "Google AI Ultra"],
+      "plans": [
+        "Google Antigravity",
+        "Google AI Pro",
+        "Google AI Ultra"
+      ],
       "benefitValue": "100% Holiday Refill",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://x.com/_mohansolo"],
+      "sources": [
+        "https://x.com/_mohansolo"
+      ],
       "copy": {
         "zh-CN": {
           "title": "Google Antigravity 平安夜全量 100% 额度重置（不顺延周期）",
@@ -388,14 +476,22 @@
       "dateBehavior": "shifted",
       "trigger": "auto",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-25T21:00:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
+      "plans": [
+        "ChatGPT Plus",
+        "ChatGPT Pro",
+        "Codex"
+      ],
       "benefitValue": "Holiday Reset #1",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://x.com/thsottiaux"],
+      "sources": [
+        "https://x.com/thsottiaux"
+      ],
       "copy": {
         "zh-CN": {
           "title": "OpenAI Codex 圣诞连环重置 #1（美西 12/25 13:00 PT）",
@@ -426,14 +522,22 @@
       "dateBehavior": "shifted",
       "trigger": "auto",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-27T00:00:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
+      "plans": [
+        "ChatGPT Plus",
+        "ChatGPT Pro",
+        "Codex"
+      ],
       "benefitValue": "Holiday Reset #2",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://x.com/thsottiaux"],
+      "sources": [
+        "https://x.com/thsottiaux"
+      ],
       "copy": {
         "zh-CN": {
           "title": "OpenAI Codex 圣诞连环重置 #2（美西 12/26 16:00 PT）",
@@ -464,14 +568,22 @@
       "dateBehavior": "shifted",
       "trigger": "auto",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-28T00:00:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
+      "plans": [
+        "ChatGPT Plus",
+        "ChatGPT Pro",
+        "Codex"
+      ],
       "benefitValue": "Holiday Reset #3",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://x.com/thsottiaux"],
+      "sources": [
+        "https://x.com/thsottiaux"
+      ],
       "copy": {
         "zh-CN": {
           "title": "OpenAI Codex 圣诞连环重置 #3（美西 12/27 16:00 PT）",
@@ -502,14 +614,23 @@
       "dateBehavior": "fixed",
       "trigger": "auto",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-28T21:11:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["Google Antigravity", "Google AI Pro", "Google AI Ultra"],
+      "plans": [
+        "Google Antigravity",
+        "Google AI Pro",
+        "Google AI Ultra"
+      ],
       "benefitValue": "100% Year-End Refill",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://x.com/_mohansolo", "https://discuss.ai.google.dev"],
+      "sources": [
+        "https://x.com/_mohansolo",
+        "https://discuss.ai.google.dev"
+      ],
       "copy": {
         "zh-CN": {
           "title": "Google Antigravity 圣诞周第二次全量额度重置（21:11 UTC）",
@@ -540,14 +661,22 @@
       "dateBehavior": "shifted",
       "trigger": "auto",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-29T00:00:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
+      "plans": [
+        "ChatGPT Plus",
+        "ChatGPT Pro",
+        "Codex"
+      ],
       "benefitValue": "Holiday Reset #4",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://x.com/thsottiaux"],
+      "sources": [
+        "https://x.com/thsottiaux"
+      ],
       "copy": {
         "zh-CN": {
           "title": "OpenAI Codex 圣诞连环重置 #4（美西 12/28 16:00 PT）",
@@ -578,14 +707,22 @@
       "dateBehavior": "shifted",
       "trigger": "auto",
       "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
       "startAtUtc": "2026-12-30T02:00:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
-      "plans": ["ChatGPT Plus", "ChatGPT Pro", "Codex"],
+      "plans": [
+        "ChatGPT Plus",
+        "ChatGPT Pro",
+        "Codex"
+      ],
       "benefitValue": "Holiday Reset #5 (Final)",
       "consumptionOrder": "replaces_current",
       "recurrence": null,
-      "sources": ["https://x.com/thsottiaux"],
+      "sources": [
+        "https://x.com/thsottiaux"
+      ],
       "copy": {
         "zh-CN": {
           "title": "OpenAI Codex 圣诞连环重置 #5 收官弹（美西 12/29 18:00 PT）",
@@ -606,6 +743,50 @@
           "title": "OpenAI Codex ホリデー連続リセット #5 最終弾（12/29 18:00 PT）",
           "summary": "5日連続リセットの最終弾が12/29 18:00 PT（日本時間12/30 11:00）に実施されました。",
           "shiftNote": "リセット日順延あり：自動グローバルリセットにより7日間タイマーが順延されます。"
+        }
+      }
+    },
+    {
+      "id": "openai-2026-12-31-codex-reset",
+      "provider": "openai",
+      "eventType": "quota_reset",
+      "dateBehavior": "one_time",
+      "trigger": "auto",
+      "verification": "official",
+      "status": "upcoming",
+      "timeTbd": true,
+      "startAtUtc": "2026-12-31T12:00:00.000Z",
+      "endAtUtc": null,
+      "expiresAtUtc": null,
+      "plans": [
+        "Plus"
+      ],
+      "benefitValue": "100% Reset",
+      "consumptionOrder": "not_applicable",
+      "recurrence": null,
+      "sources": [
+        "https://x.com/thsottiaux/status/2138488687654748540"
+      ],
+      "copy": {
+        "zh-CN": {
+          "title": "OpenAI Codex 年终假日限额重置",
+          "summary": "Codex 负责人 Tibo 确认将在年底再进行一次速率限制重置。",
+          "shiftNote": "由于假日期间高频更新，重置时间已安排妥当。"
+        },
+        "zh-TW": {
+          "title": "OpenAI Codex 年終假日額度重置",
+          "summary": "Codex 负责人 Tibo 確認將在年底再進行一次速率限制重置。",
+          "shiftNote": "由於假日期間高頻更新，重置時間已安排妥當。"
+        },
+        "en": {
+          "title": "OpenAI Codex Year-End Holiday Quota Reset",
+          "summary": "Codex lead Tibo confirmed another rate limit reset is scheduled for the end of the year.",
+          "shiftNote": "Scheduled in response to heavy holiday shipping cycles; exact timing is TBD."
+        },
+        "ja": {
+          "title": "OpenAI Codex 年末ホリデー枠リセット",
+          "summary": "CodexリードのTibo氏が、年末に向けたレート制限の再リセットを予定していることを確認しました。",
+          "shiftNote": "年末のアップデートラッシュに伴い実施され、正確な時間は未定です。"
         }
       }
     }
