@@ -141,10 +141,9 @@ export function getMonthInstances(
 
   for (const ev of events) {
     const utcStart = parseInTimezone(ev.startAtUtc, 'UTC');
-    // For timeTbd events (exact time not announced yet), lock calendar day to UTC date across all timezones
-    const localStart = ev.timeTbd
-      ? { ...utcStart, timeStr: 'TBD' }
-      : parseInTimezone(ev.startAtUtc, tz);
+    const parsedLocal = parseInTimezone(ev.startAtUtc, tz);
+    // Convert calendar day to the user's selected timezone even when exact clock time is TBD
+    const localStart = ev.timeTbd ? { ...parsedLocal, timeStr: 'TBD' } : parsedLocal;
     const localExpires = ev.expiresAtUtc ? parseInTimezone(ev.expiresAtUtc, tz) : null;
 
     if (ev.recurrence && ev.recurrence.frequency === 'weekly' && ev.recurrence.byWeekday?.length) {
