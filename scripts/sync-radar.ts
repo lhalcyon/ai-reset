@@ -382,7 +382,7 @@ SOURCE STRICTNESS:
 - Items from "Google News RSS (...)" are supplemental news discovery feeds: ONLY extract an event from a Google News RSS item if it clearly reports an official OpenAI/Anthropic/Google announcement or quotes a verified lead handle. Ignore speculation, rumors, or opinion pieces.
 
 FUTURE / UPCOMING & IN-PLACE UPDATE RULES:
-1. If a lead/official source announces or explicitly schedules a future reset (including relative dates like "tomorrow" or "in 3 days", which MUST be calculated relative to that item's publishedAtUtc), set "status": "upcoming" and "timeTbd": true (use "YYYY-MM-DDT12:00:00Z" as startAtUtc when the exact time is not stated).
+1. If a lead/official source announces or explicitly schedules a future reset (including relative dates like "tomorrow" or "in 3 days", which MUST be calculated relative to that item's publishedAtUtc in US Pacific Time since OpenAI/Anthropic/Google leads are based in California), set "status": "upcoming" and "timeTbd": true (use "YYYY-MM-DDT20:00:00Z" — noon Pacific Time — as startAtUtc when the exact time is not stated).
 2. Check the Pending Upcoming Events list below. If a new candidate CONFIRMS the exact landing time or updates/reschedules one of those pending events, include "updatesId": "<that pending event's id>", set "status": "confirmed" (when landed) and "timeTbd": false (when exact time is now known), and provide the updated startAtUtc and source URL.
 3. Skip duplicates of already-confirmed IDs: ${JSON.stringify(existingIds.slice(-40))}
 
