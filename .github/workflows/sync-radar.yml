@@ -47,7 +47,7 @@ jobs:
           ENABLE_GEMINI_SEARCH: ${{ vars.ENABLE_GEMINI_SEARCH || 'false' }}
           RSSHUB_BASE_URL: ${{ vars.RSSHUB_BASE_URL || '' }}
           GITHUB_MODELS_MODEL: ${{ vars.GITHUB_MODELS_MODEL || 'openai/gpt-4o-mini' }}
-          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-2.5-flash' }}
+          GEMINI_MODEL: ${{ vars.GEMINI_MODEL || 'gemini-3.5-flash-lite' }}
           FORCE_META_UPDATE: ${{ github.event.inputs.force_meta_update || 'false' }}
         run: npm run sync
 

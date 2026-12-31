@@ -28,7 +28,7 @@
 ### 3. 全自动云端每小时巡检与上线（\$0，不用开电脑，不用点 Merge）
 进入仓库 `Settings → Actions → General → Workflow permissions`，确认已开启 **Read and write permissions**（我们已采用**纯官方 + 核心负责人白名单**数据源，不再抓取陌生人论坛贴，因此默认全自动提交并触发 GitHub Pages 重新部署）。
 
-- **白名单信源管理**：所有监控源集中在 [data/sources.json](data/sources.json)（共 28 个：OpenAI / Anthropic / Google 官方状态页、官方博客 RSS、CLI Releases，以及 21 个官方与核心负责人 X 账号，含 Codex `@thsottiaux`、Antigravity `@_mohansolo` 等）。以后想增删某个负责人账号，直接改这个 JSON 即可。
+- **白名单信源管理**：所有监控源集中在 [data/sources.json](data/sources.json)（共 31 个：OpenAI / Anthropic / Google 官方状态页、官方博客 RSS、CLI Releases、3 路公开 Google News RSS 兜底源，以及 21 个官方与核心负责人 X 账号，含 Codex `@thsottiaux`、Antigravity `@_mohansolo` 等，通过多组可用公开 X RSS 镜像自动故障切换）。以后想增删某个负责人账号，直接改这个 JSON 即可。
 - **零配置免费引擎（方案 A-2）**：默认直接复用仓库自带的 `GITHUB_TOKEN` 调用 **GitHub Models 免费层**，\$0、不绑卡；没发现新公告时 0 次模型调用直接退出。
 - **全自动发布闭环**：一旦监测到官方/负责人宣布重置、重置卡或定期多倍福利 → 自动校验并翻译 4 国语言 → 自动提交至 `main` → 自动串联调用 `deploy.yml` 刷新 GitHub Pages 与 `.ics` 订阅。
 - **完全隔离陌生人 PR**：别人提的 Pull Request 永远不会被自动合并；别人提的 Issue 也必须由你本人贴上 `approved` 标签才会生成 PR。

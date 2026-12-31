@@ -1,8 +1,13 @@
 {
-  "description": "Strict allowlist of official feeds and verified AI Big-3 leadership accounts. Random community posts are excluded so hourly sync can safely auto-publish.",
+  "description": "Allowlist of official feeds, verified AI Big-3 leadership X accounts (via multi-cluster public X RSS mirrors), and supplemental Google News RSS fallback feeds.",
   "rssBridgeMirrors": [
-    "https://rsshub.app/twitter/user",
-    "https://nitter.net"
+    "https://teapawt.org",
+    "https://rsshub.rssforever.com/twitter/user",
+    "https://nitter.cf",
+    "https://teapaw.org",
+    "https://rsshub.ktachibana.party/twitter/user",
+    "https://nitter.gq",
+    "https://teapawt.net"
   ],
   "officialStatusApis": [
     { "provider": "openai", "name": "OpenAI Status", "url": "https://status.openai.com/api/v2/incidents.json" },
@@ -11,6 +16,23 @@
   "officialRssFeeds": [
     { "provider": "openai", "name": "OpenAI News", "url": "https://openai.com/news/rss.xml" },
     { "provider": "google", "name": "Google AI Blog", "url": "https://blog.google/technology/ai/rss/" }
+  ],
+  "publicNewsRssFeeds": [
+    {
+      "provider": "openai",
+      "name": "Google News RSS (OpenAI Codex / ChatGPT Reset)",
+      "url": "https://news.google.com/rss/search?q=(%22thsottiaux%22+OR+%22OpenAI+Codex%22+OR+%22ChatGPT%22)+(%22usage+limit%22+OR+%22rate+limit%22+OR+%22quota+reset%22+OR+%22reset%22)+when:7d&hl=en-US&gl=US&ceid=US:en"
+    },
+    {
+      "provider": "anthropic",
+      "name": "Google News RSS (Anthropic Claude Reset / 2x)",
+      "url": "https://news.google.com/rss/search?q=(%22Claude%22+OR+%22Anthropic%22)+(%22usage+limit%22+OR+%22quota+reset%22+OR+%22reset+card%22+OR+%222x+usage%22+OR+%22off-peak%22)+when:7d&hl=en-US&gl=US&ceid=US:en"
+    },
+    {
+      "provider": "google",
+      "name": "Google News RSS (Google Antigravity / Gemini Reset)",
+      "url": "https://news.google.com/rss/search?q=(%22Google+Antigravity%22+OR+%22Gemini+quota%22+OR+%22_mohansolo%22)+(%22reset%22+OR+%22quota%22+OR+%22usage+limit%22)+when:7d&hl=en-US&gl=US&ceid=US:en"
+    }
   ],
   "officialGithubReleases": [
     { "provider": "anthropic", "repo": "anthropics/claude-code" },

@@ -36,6 +36,7 @@ interface SourcesConfig {
   rssBridgeMirrors: string[];
   officialStatusApis: Array<{ provider: ProviderId; name: string; url: string }>;
   officialRssFeeds: Array<{ provider: ProviderId; name: string; url: string }>;
+  publicNewsRssFeeds?: Array<{ provider: ProviderId; name: string; url: string }>;
   officialGithubReleases: Array<{ provider: ProviderId; repo: string }>;
   trustedXAccounts: Array<{ provider: ProviderId; handle: string; role: string }>;
 }
@@ -122,11 +123,15 @@ async function fetchTextSafe(url: string): Promise<string | null> {
 function stripXml(text: string): string {
   return text
     .replace(/<!\[CDATA\[([\s\S]*?)\]\]>/g, '$1')
-    .replace(/<[^>]+>/g, ' ')
     .replace(/&amp;/g, '&')
     .replace(/&lt;/g, '<')
     .replace(/&gt;/g, '>')
     .replace(/&quot;/g, '"')
+    .replace(/&#39;|&apos;/g, "'")
+    .replace(/&nbsp;/g, ' ')
+    .replace(/&#x([0-9a-f]+);/gi, (_, hex) => String.fromCodePoint(parseInt(hex, 16)))
+    .replace(/&#(\d+);/g, (_, dec) => String.fromCodePoint(parseInt(dec, 10)))
+    .replace(/<[^>]+>/g, ' ')
     .replace(/\s+/g, ' ')
     .trim();
 }
@@ -171,8 +176,8 @@ function parseRssItems(
       providerHint,
       sourceName,
       authorHandle,
-      title: title || desc.slice(0, 120),
-      snippet: desc.slice(0, 650),
+      title: title || desc.slice(0, 140),
+      snippet: desc.slice(0, 2000),
       url,
       publishedAtUtc: published,
     });
@@ -239,58 +244,119 @@ async function fetchGithubReleases(repo: string, provider: ProviderId): Promise<
 async function fetchTrustedXAccount(
   account: { provider: ProviderId; handle: string; role: string },
   mirrors: string[],
-): Promise<RawFeedItem[]> {
+): Promise<{ items: RawFeedItem[]; mirrorUsed: string | null }> {
   const customBase = process.env.RSSHUB_BASE_URL?.replace(/\/$/, '');
-  const candidateUrls: string[] = [];
+  const candidateUrls: Array<{ mirror: string; feedUrl: string }> = [];
 
   if (customBase) {
-    candidateUrls.push(`${customBase}/twitter/user/${account.handle}`);
+    candidateUrls.push({
+      mirror: customBase,
+      feedUrl: `${customBase}/twitter/user/${account.handle}`,
+    });
   }
   for (const mirror of mirrors) {
     const clean = mirror.replace(/\/$/, '');
     if (clean.includes('/twitter/user')) {
-      candidateUrls.push(`${clean}/${account.handle}`);
+      candidateUrls.push({ mirror: clean, feedUrl: `${clean}/${account.handle}` });
     } else {
-      candidateUrls.push(`${clean}/${account.handle}/rss`);
+      candidateUrls.push({ mirror: clean, feedUrl: `${clean}/${account.handle}/rss` });
     }
   }
 
-  for (const feedUrl of candidateUrls) {
+  for (const { mirror, feedUrl } of candidateUrls) {
     const xml = await fetchTextSafe(feedUrl);
     if (xml && xml.includes('<item')) {
-      return parseRssItems(
-        xml,
-        account.provider,
-        `X @${account.handle} (${account.role})`,
-        account.handle,
-      );
+      return {
+        items: parseRssItems(
+          xml,
+          account.provider,
+          `X @${account.handle} (${account.role})`,
+          account.handle,
+        ),
+        mirrorUsed: mirror,
+      };
     }
   }
-  return [];
+  return { items: [], mirrorUsed: null };
+}
+
+function sleep(ms: number): Promise<void> {
+  return new Promise((resolve) => setTimeout(resolve, ms));
 }
 
 async function collectTrustedFeeds(config: SourcesConfig): Promise<RawFeedItem[]> {
-  const officialPromises: Array<Promise<RawFeedItem[]>> = [
-    ...config.officialStatusApis.map((s) => fetchStatusPage(s.url, s.provider, s.name)),
-    ...config.officialRssFeeds.map((f) =>
+  const statusPromise = Promise.all(
+    config.officialStatusApis.map((s) => fetchStatusPage(s.url, s.provider, s.name)),
+  ).then((arr) => arr.flat());
+
+  const officialRssPromise = Promise.all(
+    config.officialRssFeeds.map((f) =>
       fetchTextSafe(f.url).then((xml) => (xml ? parseRssItems(xml, f.provider, f.name) : [])),
     ),
-    ...config.officialGithubReleases.map((r) => fetchGithubReleases(r.repo, r.provider)),
-  ];
+  ).then((arr) => arr.flat());
 
-  // Fetch trusted X accounts in small concurrent batches to avoid rate limiting RSS bridges
+  const publicNewsPromise = Promise.all(
+    (config.publicNewsRssFeeds ?? []).map((f) =>
+      fetchTextSafe(f.url).then((xml) => (xml ? parseRssItems(xml, f.provider, f.name) : [])),
+    ),
+  ).then((arr) => arr.flat());
+
+  const githubPromise = Promise.all(
+    config.officialGithubReleases.map((r) => fetchGithubReleases(r.repo, r.provider)),
+  ).then((arr) => arr.flat());
+
+  // Fetch trusted X accounts in small concurrent batches to avoid rate limiting public RSS mirrors
   const xResults: RawFeedItem[] = [];
-  const batchSize = 5;
+  let xSuccessAccounts = 0;
+  const mirrorHits = new Map<string, number>();
+  const failedHandles: string[] = [];
+
+  const batchSize = 3;
   for (let i = 0; i < config.trustedXAccounts.length; i += batchSize) {
     const slice = config.trustedXAccounts.slice(i, i + batchSize);
     const batchOut = await Promise.all(
-      slice.map((acc) => fetchTrustedXAccount(acc, config.rssBridgeMirrors)),
+      slice.map(async (acc) => ({
+        handle: acc.handle,
+        ...(await fetchTrustedXAccount(acc, config.rssBridgeMirrors)),
+      })),
     );
-    xResults.push(...batchOut.flat());
+    for (const res of batchOut) {
+      if (res.mirrorUsed && res.items.length > 0) {
+        xSuccessAccounts += 1;
+        mirrorHits.set(res.mirrorUsed, (mirrorHits.get(res.mirrorUsed) ?? 0) + 1);
+        xResults.push(...res.items);
+      } else {
+        failedHandles.push(`@${res.handle}`);
+      }
+    }
+    if (i + batchSize < config.trustedXAccounts.length) {
+      await sleep(200);
+    }
   }
 
-  const officialResults = (await Promise.all(officialPromises)).flat();
-  return [...officialResults, ...xResults];
+  const [statusItems, officialRssItems, publicNewsItems, githubItems] = await Promise.all([
+    statusPromise,
+    officialRssPromise,
+    publicNewsPromise,
+    githubPromise,
+  ]);
+
+  const mirrorSummary =
+    Array.from(mirrorHits.entries())
+      .map(([m, c]) => `${m} (${c})`)
+      .join(', ') || 'none';
+  console.log(
+    `📊 Feed breakdown — Status: ${statusItems.length}, Official RSS: ${officialRssItems.length}, GitHub: ${githubItems.length}, Public News RSS: ${publicNewsItems.length}, X: ${xResults.length} items (${xSuccessAccounts}/${config.trustedXAccounts.length} accounts via ${mirrorSummary})`,
+  );
+  if (xSuccessAccounts === 0 && config.trustedXAccounts.length > 0) {
+    console.warn(
+      '⚠️ WARNING: 0 trusted X accounts returned items! All configured rssBridgeMirrors failed or rate-limited.',
+    );
+  } else if (failedHandles.length > 0) {
+    console.warn(`⚠️ X accounts with 0 items fetched: ${failedHandles.join(', ')}`);
+  }
+
+  return [...statusItems, ...officialRssItems, ...githubItems, ...xResults, ...publicNewsItems];
 }
 
 function buildExtractionPrompt(
@@ -304,13 +370,19 @@ function buildExtractionPrompt(
       ? `You may also run Google Search strictly limited to official OpenAI / Anthropic / Google pages and posts from these verified handles ONLY: ${trustedHandles.join(', ')}. Ignore unverified random users.`
       : 'Extract ONLY from the trusted candidate items provided below. Do NOT invent events or URLs.';
 
+  const nowUtc = new Date().toISOString();
   return `You are a strict automated curator for "ResetPulse" (AI Big-3 Reset & Perk Calendar for OpenAI, Anthropic, and Google).
+Current UTC time: ${nowUtc}
 ${searchNote}
 
 Extract ONLY genuine, confirmed OR officially announced UPCOMING quota resets, manual reset cards/vouchers, multiplier boosts (e.g. 2x off-peak/weekend), bonus credit drops, zero-burn promo unlocks, or major reset-cycle policy changes occurring on or after 2026-12-01.
 
+SOURCE STRICTNESS:
+- Items from Official Status APIs, Official Blogs, Official GitHub Releases, and Trusted X Lead accounts (@thsottiaux, @_mohansolo, @bcherny, etc.) are first-party official sources ("verification": "official").
+- Items from "Google News RSS (...)" are supplemental news discovery feeds: ONLY extract an event from a Google News RSS item if it clearly reports an official OpenAI/Anthropic/Google announcement or quotes a verified lead handle. Ignore speculation, rumors, or opinion pieces.
+
 FUTURE / UPCOMING & IN-PLACE UPDATE RULES:
-1. If a lead/official source announces a future reset (e.g. "we will reset in 3 days, exact time TBD"), set "status": "upcoming" and "timeTbd": true (use "YYYY-MM-DDT12:00:00Z" as startAtUtc when the exact time is not stated).
+1. If a lead/official source announces or explicitly schedules a future reset (including relative dates like "tomorrow" or "in 3 days", which MUST be calculated relative to that item's publishedAtUtc), set "status": "upcoming" and "timeTbd": true (use "YYYY-MM-DDT12:00:00Z" as startAtUtc when the exact time is not stated).
 2. Check the Pending Upcoming Events list below. If a new candidate CONFIRMS the exact landing time or updates/reschedules one of those pending events, include "updatesId": "<that pending event's id>", set "status": "confirmed" (when landed) and "timeTbd": false (when exact time is now known), and provide the updated startAtUtc and source URL.
 3. Skip duplicates of already-confirmed IDs: ${JSON.stringify(existingIds.slice(-40))}
 
@@ -391,7 +463,7 @@ async function callGemini(prompt: string): Promise<string> {
   const apiKey = process.env.GEMINI_API_KEY;
   if (!apiKey) throw new Error('GEMINI_API_KEY is not set');
   const ai = new GoogleGenAI({ apiKey });
-  const model = process.env.GEMINI_MODEL || 'gemini-2.5-flash';
+  const model = process.env.GEMINI_MODEL || 'gemini-3.5-flash-lite';
   const enableSearch = process.env.ENABLE_GEMINI_SEARCH === 'true';
 
   const response = await ai.models.generateContent({
@@ -438,6 +510,7 @@ async function main(): Promise<void> {
   const totalMonitored =
     sourcesConfig.officialStatusApis.length +
     sourcesConfig.officialRssFeeds.length +
+    (sourcesConfig.publicNewsRssFeeds?.length ?? 0) +
     sourcesConfig.officialGithubReleases.length +
     sourcesConfig.trustedXAccounts.length;
 
@@ -469,7 +542,17 @@ async function main(): Promise<void> {
   const updatedEvents: CalendarEvent[] = [];
 
   if (newRelevantItems.length > 0 || process.env.ENABLE_GEMINI_SEARCH === 'true') {
-    const batch = newRelevantItems.slice(0, 15);
+    // Sort newest first so the freshest announcements are never pushed out of the batch cap
+    newRelevantItems.sort(
+      (a, b) => Date.parse(b.publishedAtUtc) - Date.parse(a.publishedAtUtc),
+    );
+    const batch = newRelevantItems.slice(0, 20);
+    console.log(
+      `🎯 Matched ${newRelevantItems.length} relevant item(s) (passing top ${batch.length} newest to extractor):`,
+    );
+    for (const c of batch.slice(0, 8)) {
+      console.log(`   - [${c.publishedAtUtc}] ${c.sourceName}: ${c.url}`);
+    }
     const trustedHandles = sourcesConfig.trustedXAccounts.map((a) => `@${a.handle}`);
     const confirmedIds = Array.from(eventById.values())
       .filter((x) => x.event.status !== 'upcoming' && !x.event.timeTbd)
