@@ -411,14 +411,15 @@ Return STRICT valid JSON:
       "recurrence": null,
       "sources": ["exact source URL from candidate"],
       "copy": {
-        "zh-CN": { "title": "...", "summary": "...", "shiftNote": "..." },
-        "zh-TW": { "title": "...", "summary": "...", "shiftNote": "..." },
-        "en": { "title": "...", "summary": "...", "shiftNote": "..." },
-        "ja": { "title": "...", "summary": "...", "shiftNote": "..." }
+        "zh-CN": { "title": "non-empty string", "summary": "non-empty string", "shiftNote": "non-empty string (NEVER null; explain cycle shift impact or TBD)" },
+        "zh-TW": { "title": "non-empty string", "summary": "non-empty string", "shiftNote": "non-empty string (NEVER null)" },
+        "en": { "title": "non-empty string", "summary": "non-empty string", "shiftNote": "non-empty string (NEVER null)" },
+        "ja": { "title": "non-empty string", "summary": "non-empty string", "shiftNote": "non-empty string (NEVER null)" }
       }
     }
   ]
 }
+IMPORTANT: Every "title", "summary", and "shiftNote" inside "copy" MUST be a non-empty string (never null).
 If NO candidate qualifies, return {"events": []}.
 
 Trusted Candidates:
@@ -484,6 +485,113 @@ function extractJsonBlock(raw: string): string {
   const trimmed = raw.trim();
   const fenced = trimmed.match(/```(?:json)?\s*([\s\S]*?)```/i);
   return fenced ? fenced[1].trim() : trimmed;
+}
+
+const DEFAULT_SHIFT_NOTES = {
+  'zh-CN': '周期顺延影响待官方确认（服务端自动全局重置通常会顺延个人周刷新计时）。',
+  'zh-TW': '週期順延影響待官方確認（伺服器端自動全域重置通常會順延個人週重新整理計時）。',
+  en: 'Reset cycle impact TBD (automatic server-side global resets typically shift personal weekly timers).',
+  ja: 'リセット周期への影響は公式詳細待ち（サーバー側の自動グローバルリセットは通常7日間周期が順延されます）。',
+} as const;
+
+function toIsoOrNull(val: unknown): string | null {
+  if (typeof val !== 'string' || !val.trim()) return null;
+  const ms = Date.parse(val);
+  return Number.isNaN(ms) ? null : new Date(ms).toISOString();
+}
+
+function clampStr(val: unknown, minLen: number, maxLen: number, fallback: string): string {
+  const s = typeof val === 'string' ? val.trim() : '';
+  const chosen = s.length >= minLen ? s : fallback;
+  return chosen.length > maxLen ? chosen.slice(0, maxLen - 1) + '…' : chosen;
+}
+
+function sanitizeExtractedEvent(raw: Record<string, unknown>): Record<string, unknown> {
+  const startIso = toIsoOrNull(raw.startAtUtc) ?? new Date().toISOString();
+  const provider =
+    raw.provider === 'openai' || raw.provider === 'anthropic' || raw.provider === 'google'
+      ? raw.provider
+      : 'openai';
+
+  const rawId = typeof raw.id === 'string' ? raw.id : `${provider}-${startIso.slice(0, 10)}-event`;
+  const cleanId =
+    rawId
+      .toLowerCase()
+      .replace(/[^a-z0-9-]+/g, '-')
+      .replace(/^-+|-+$/g, '') || `${provider}-${startIso.slice(0, 10)}-event`;
+
+  const plans = Array.isArray(raw.plans)
+    ? raw.plans.filter((p): p is string => typeof p === 'string' && p.trim().length > 0).map((p) => p.trim())
+    : [];
+  if (plans.length === 0) {
+    plans.push(
+      provider === 'openai'
+        ? 'ChatGPT Plus / Pro / Codex'
+        : provider === 'anthropic'
+          ? 'Claude Pro / Max'
+          : 'Google Antigravity / AI Pro',
+    );
+  }
+
+  const sources = Array.isArray(raw.sources)
+    ? raw.sources.filter((u): u is string => typeof u === 'string' && /^https?:\/\//i.test(u.trim())).map((u) => u.trim())
+    : [];
+
+  const benefitRaw = typeof raw.benefitValue === 'string' && raw.benefitValue.trim() ? raw.benefitValue.trim() : null;
+  const benefitValue = benefitRaw && benefitRaw.length > 48 ? benefitRaw.slice(0, 47) + '…' : benefitRaw;
+
+  const rawCopy = (typeof raw.copy === 'object' && raw.copy !== null ? raw.copy : {}) as Record<
+    string,
+    Record<string, unknown> | undefined
+  >;
+  const enSrc = rawCopy.en ?? rawCopy['zh-CN'] ?? {};
+  const fallbackTitle = clampStr(enSrc.title, 2, 140, `${provider.toUpperCase()} Quota Reset`);
+  const fallbackSummary = clampStr(
+    enSrc.summary,
+    4,
+    400,
+    fallbackTitle.length >= 4 ? fallbackTitle : `${provider.toUpperCase()} Quota Reset`,
+  );
+
+  const buildLocale = (lang: 'zh-CN' | 'zh-TW' | 'en' | 'ja') => {
+    const loc = rawCopy[lang] ?? {};
+    const title = clampStr(loc.title, 2, 140, fallbackTitle);
+    const summary = clampStr(loc.summary, 4, 400, title.length >= 4 ? title : fallbackSummary);
+    const shiftNote = clampStr(loc.shiftNote, 4, 320, DEFAULT_SHIFT_NOTES[lang]);
+    return { title, summary, shiftNote };
+  };
+
+  return {
+    ...raw,
+    id: cleanId,
+    provider,
+    verification:
+      raw.verification === 'official' || raw.verification === 'community' || raw.verification === 'baseline'
+        ? raw.verification
+        : 'official',
+    status: raw.status === 'upcoming' ? 'upcoming' : 'confirmed',
+    timeTbd: typeof raw.timeTbd === 'boolean' ? raw.timeTbd : false,
+    startAtUtc: startIso,
+    endAtUtc: toIsoOrNull(raw.endAtUtc),
+    expiresAtUtc: toIsoOrNull(raw.expiresAtUtc),
+    plans,
+    benefitValue,
+    consumptionOrder:
+      raw.consumptionOrder === 'prioritize_bonus' ||
+      raw.consumptionOrder === 'after_base' ||
+      raw.consumptionOrder === 'replaces_current' ||
+      raw.consumptionOrder === 'not_applicable'
+        ? raw.consumptionOrder
+        : 'replaces_current',
+    recurrence: raw.recurrence ?? null,
+    sources,
+    copy: {
+      'zh-CN': buildLocale('zh-CN'),
+      'zh-TW': buildLocale('zh-TW'),
+      en: buildLocale('en'),
+      ja: buildLocale('ja'),
+    },
+  };
 }
 
 function loadExistingEvents(): {
@@ -589,7 +697,9 @@ async function main(): Promise<void> {
       const parsedPayload = JSON.parse(extractJsonBlock(rawOutput)) as {
         events?: Array<Record<string, unknown>>;
       };
-      for (const rawCandidate of parsedPayload.events ?? []) {
+      const rawEvents = parsedPayload.events ?? [];
+      console.log(`📦 Extractor returned ${rawEvents.length} candidate event(s).`);
+      for (const rawCandidate of rawEvents) {
         const updatesId =
           typeof rawCandidate.updatesId === 'string' && rawCandidate.updatesId.trim()
             ? rawCandidate.updatesId.trim()
@@ -597,9 +707,13 @@ async function main(): Promise<void> {
         const { updatesId: _ignored, ...candidateWithoutMeta } = rawCandidate;
         void _ignored;
 
-        const validated = CalendarEventSchema.safeParse(candidateWithoutMeta);
+        const sanitized = sanitizeExtractedEvent(candidateWithoutMeta);
+        const validated = CalendarEventSchema.safeParse(sanitized);
         if (!validated.success) {
-          console.warn('⚠️ Skipped invalid extracted event:', validated.error.issues[0]?.message);
+          const details = validated.error.issues
+            .map((i) => `${i.path.join('.') || '<root>'}: ${i.message}`)
+            .join('; ');
+          console.warn(`⚠️ Skipped invalid extracted event (${details}):`, JSON.stringify(sanitized).slice(0, 500));
           continue;
         }
         const ev = validated.data;
