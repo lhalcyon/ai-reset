@@ -359,10 +359,175 @@ async function collectTrustedFeeds(config: SourcesConfig): Promise<RawFeedItem[]
   return [...statusItems, ...officialRssItems, ...githubItems, ...xResults, ...publicNewsItems];
 }
 
+const PACIFIC_TZ = 'America/Los_Angeles';
+
+function formatPacificTime(isoUtc: string): string {
+  const date = new Date(isoUtc);
+  if (Number.isNaN(date.getTime())) return isoUtc;
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: PACIFIC_TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+    hour: '2-digit',
+    minute: '2-digit',
+    hour12: false,
+    timeZoneName: 'short',
+  }).formatToParts(date);
+  const get = (type: string) => parts.find((p) => p.type === type)?.value ?? '';
+  const hour = get('hour') === '24' ? '00' : get('hour');
+  const tzName = get('timeZoneName') || 'PT';
+  const offset = tzName === 'PDT' ? 'UTC-7' : 'UTC-8';
+  return `${get('year')}-${get('month')}-${get('day')} ${hour}:${get('minute')} ${tzName} (${offset})`;
+}
+
+function getPacificDateParts(ms: number): { year: number; month: number; day: number } {
+  const parts = new Intl.DateTimeFormat('en-CA', {
+    timeZone: PACIFIC_TZ,
+    year: 'numeric',
+    month: '2-digit',
+    day: '2-digit',
+  }).formatToParts(new Date(ms));
+  const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+  return { year: get('year'), month: get('month'), day: get('day') };
+}
+
+/**
+ * Converts a Pacific wall-clock date/time (America/Los_Angeles, DST-aware) to UTC epoch ms.
+ */
+function pacificWallClockToUtcMs(
+  year: number,
+  month: number,
+  day: number,
+  hour: number,
+  minute: number,
+): number {
+  const guessUtc = Date.UTC(year, month - 1, day, hour, minute, 0);
+  // Two-pass fixed point handles PST (UTC-8) / PDT (UTC-7) transitions accurately
+  let utcMs = guessUtc + 8 * 3600_000;
+  for (let i = 0; i < 2; i++) {
+    const parts = new Intl.DateTimeFormat('en-CA', {
+      timeZone: PACIFIC_TZ,
+      year: 'numeric',
+      month: '2-digit',
+      day: '2-digit',
+      hour: '2-digit',
+      minute: '2-digit',
+      hour12: false,
+    }).formatToParts(new Date(utcMs));
+    const get = (type: string) => Number(parts.find((p) => p.type === type)?.value ?? 0);
+    const renderedHour = get('hour') === 24 ? 0 : get('hour');
+    const renderedAsUtc = Date.UTC(
+      get('year'),
+      get('month') - 1,
+      get('day'),
+      renderedHour,
+      get('minute'),
+      0,
+    );
+    utcMs += guessUtc - renderedAsUtc;
+  }
+  return utcMs;
+}
+
+/**
+ * Deterministic guard against LLM timezone conversion hallucinations (e.g. writing "5pm PST" as
+ * "17:00:00Z" instead of "01:00:00Z", or marking a future timestamp as "confirmed").
+ */
+function guardExtractedTimestamp(
+  ev: CalendarEvent,
+  matchedCandidates: RawFeedItem[],
+  nowMs: number,
+): CalendarEvent {
+  const startMs = Date.parse(ev.startAtUtc);
+  if (Number.isNaN(startMs)) return ev;
+
+  const validPubTimes = matchedCandidates
+    .map((c) => Date.parse(c.publishedAtUtc))
+    .filter((ms) => !Number.isNaN(ms))
+    .sort((a, b) => a - b);
+  const latestPubMs = validPubTimes.length > 0 ? validPubTimes[validPubTimes.length - 1] : null;
+
+  const futureGraceMs = 15 * 60_000;
+  const isConfirmedInFuture = ev.status === 'confirmed' && startMs > nowMs + futureGraceMs;
+  const isConfirmedFarAfterSource =
+    ev.status === 'confirmed' && latestPubMs !== null && startMs > latestPubMs + 4 * 3600_000;
+
+  if (!isConfirmedInFuture && !isConfirmedFarAfterSource) {
+    return ev;
+  }
+
+  // Try recovering a Pacific-Time-copied-as-UTC mistake using the LLM's HH:mm on the source's PT date (±1 day)
+  if (latestPubMs !== null) {
+    const startDate = new Date(startMs);
+    const llmHour = startDate.getUTCHours();
+    const llmMin = startDate.getUTCMinutes();
+    const ptBase = getPacificDateParts(latestPubMs);
+    const baseNoonUtc = Date.UTC(ptBase.year, ptBase.month - 1, ptBase.day, 12, 0, 0);
+
+    let bestPtCandidateMs: number | null = null;
+    let bestDist = Number.POSITIVE_INFINITY;
+    for (const dayOffset of [-1, 0, 1]) {
+      const shifted = new Date(baseNoonUtc + dayOffset * 86_400_000);
+      const candMs = pacificWallClockToUtcMs(
+        shifted.getUTCFullYear(),
+        shifted.getUTCMonth() + 1,
+        shifted.getUTCDate(),
+        llmHour,
+        llmMin,
+      );
+      const deltaFromPub = candMs - latestPubMs;
+      if (candMs <= nowMs + futureGraceMs && deltaFromPub >= -2 * 3600_000 && deltaFromPub <= 3 * 3600_000) {
+        const dist = Math.abs(deltaFromPub);
+        if (dist < bestDist) {
+          bestDist = dist;
+          bestPtCandidateMs = candMs;
+        }
+      }
+    }
+
+    if (bestPtCandidateMs !== null) {
+      const correctedIso = new Date(bestPtCandidateMs).toISOString();
+      console.warn(
+        `🛡️ Corrected likely PT-as-UTC hallucination for ${ev.id}: ${ev.startAtUtc} -> ${correctedIso} (source published ${new Date(latestPubMs).toISOString()})`,
+      );
+      return { ...ev, startAtUtc: correctedIso };
+    }
+  }
+
+  if (isConfirmedInFuture) {
+    if (latestPubMs !== null && latestPubMs <= nowMs + futureGraceMs) {
+      const fallbackIso = new Date(latestPubMs).toISOString();
+      console.warn(
+        `🛡️ Confirmed event ${ev.id} had future startAtUtc (${ev.startAtUtc} > now); snapped to confirmation source publishedAtUtc (${fallbackIso})`,
+      );
+      return { ...ev, startAtUtc: fallbackIso };
+    }
+    console.warn(
+      `🛡️ Confirmed event ${ev.id} had future startAtUtc (${ev.startAtUtc} > now) with no past source; downgrading status to "upcoming"`,
+    );
+    return { ...ev, status: 'upcoming' };
+  }
+
+  return ev;
+}
+
+interface PendingUpcomingSummary {
+  id: string;
+  provider: ProviderId;
+  eventType: CalendarEvent['eventType'];
+  dateBehavior: CalendarEvent['dateBehavior'];
+  consumptionOrder: CalendarEvent['consumptionOrder'];
+  plans: string[];
+  startAtUtc: string;
+  title: string;
+  timeTbd: boolean;
+}
+
 function buildExtractionPrompt(
   candidates: RawFeedItem[],
   existingIds: string[],
-  pendingUpcoming: Array<{ id: string; provider: ProviderId; startAtUtc: string; title: string; timeTbd: boolean }>,
+  pendingUpcoming: PendingUpcomingSummary[],
   trustedHandles: string[],
 ): string {
   const searchNote =
@@ -371,8 +536,15 @@ function buildExtractionPrompt(
       : 'Extract ONLY from the trusted candidate items provided below. Do NOT invent events or URLs.';
 
   const nowUtc = new Date().toISOString();
+  const nowPt = formatPacificTime(nowUtc);
+  const annotatedCandidates = candidates.map((c) => ({
+    ...c,
+    publishedAtPt: formatPacificTime(c.publishedAtUtc),
+  }));
+
   return `You are a strict automated curator for "ResetPulse" (AI Big-3 Reset & Perk Calendar for OpenAI, Anthropic, and Google).
 Current UTC time: ${nowUtc}
+Current US Pacific time: ${nowPt}
 ${searchNote}
 
 Extract ONLY genuine, confirmed OR officially announced UPCOMING quota resets, manual reset cards/vouchers, multiplier boosts (e.g. 2x off-peak/weekend), bonus credit drops, zero-burn promo unlocks, or major reset-cycle policy changes occurring on or after 2026-12-01.
@@ -381,9 +553,19 @@ SOURCE STRICTNESS:
 - Items from Official Status APIs, Official Blogs, Official GitHub Releases, and Trusted X Lead accounts (@thsottiaux, @_mohansolo, @bcherny, etc.) are first-party official sources ("verification": "official").
 - Items from "Google News RSS (...)" are supplemental news discovery feeds: ONLY extract an event from a Google News RSS item if it clearly reports an official OpenAI/Anthropic/Google announcement or quotes a verified lead handle. Ignore speculation, rumors, or opinion pieces.
 
+TIMEZONE & UTC CONVERSION RULES (CRITICAL — NEVER VIOLATE):
+- All timestamps ("startAtUtc", "endAtUtc", "expiresAtUtc") MUST be true UTC ISO-8601 strings ending in "Z".
+- NEVER copy a Pacific Time (PST/PDT) clock hour directly into a UTC ("Z") timestamp!
+- Conversion formula:
+  * PST = UTC-8 -> ADD 8 hours to get UTC (example: 2026-12-31 17:00 PST / 5pm PST = 2027-01-01T01:00:00Z, NOT 2027-01-01T17:00:00Z!).
+  * PDT = UTC-7 -> ADD 7 hours to get UTC (example: 17:00 PDT = next day 00:00:00Z).
+- Check each candidate's "publishedAtPt" alongside "publishedAtUtc" to avoid off-by-one-day mistakes across UTC midnight.
+- If a post announces a reset has JUST landed ("reset landed", "back to 100%", "enjoy a full usage reset") without stating a different past clock time, use that confirmation post's "publishedAtUtc" directly as "startAtUtc".
+- STATUS RULE: Only set "status": "confirmed" if the event has ALREADY started/landed ("startAtUtc" <= Current UTC time). If "startAtUtc" is in the future (> Current UTC time), "status" MUST be "upcoming".
+
 FUTURE / UPCOMING & IN-PLACE UPDATE RULES:
-1. If a lead/official source announces or explicitly schedules a future reset (including relative dates like "tomorrow" or "in 3 days", which MUST be calculated relative to that item's publishedAtUtc in US Pacific Time since OpenAI/Anthropic/Google leads are based in California), set "status": "upcoming" and "timeTbd": true (use "YYYY-MM-DDT20:00:00Z" — noon Pacific Time — as startAtUtc when the exact time is not stated).
-2. Check the Pending Upcoming Events list below. If a new candidate CONFIRMS the exact landing time or updates/reschedules one of those pending events, include "updatesId": "<that pending event's id>", set "status": "confirmed" (when landed) and "timeTbd": false (when exact time is now known), and provide the updated startAtUtc and source URL.
+1. If a lead/official source announces or explicitly schedules a future reset (including relative dates like "tomorrow" or "in 3 days", which MUST be calculated relative to that item's publishedAtPt in US Pacific Time since OpenAI/Anthropic/Google leads are based in California), set "status": "upcoming" and "timeTbd": true (use "YYYY-MM-DDT20:00:00Z" — noon Pacific Time — as startAtUtc when the exact time is not stated).
+2. Check the Pending Upcoming Events list below. If a new candidate CONFIRMS the exact landing time or updates/reschedules one of those pending events, include "updatesId": "<that pending event's id>", set "status": "confirmed" (ONLY when already landed) and "timeTbd": false (when exact time is now known), and provide the accurately converted UTC startAtUtc and source URL. Preserve the existing event's "dateBehavior", "consumptionOrder", and "plans" unless the new announcement explicitly changes them.
 3. Skip duplicates of already-confirmed IDs: ${JSON.stringify(existingIds.slice(-40))}
 
 Pending Upcoming / TBD Events (eligible for in-place update via "updatesId"):
@@ -423,7 +605,7 @@ IMPORTANT: Every "title", "summary", and "shiftNote" inside "copy" MUST be a non
 If NO candidate qualifies, return {"events": []}.
 
 Trusted Candidates:
-${JSON.stringify(candidates, null, 2)}`;
+${JSON.stringify(annotatedCandidates, null, 2)}`;
 }
 
 async function callGitHubModels(prompt: string): Promise<string> {
@@ -665,15 +847,24 @@ async function main(): Promise<void> {
     const confirmedIds = Array.from(eventById.values())
       .filter((x) => x.event.status !== 'upcoming' && !x.event.timeTbd)
       .map((x) => x.event.id);
-    const pendingUpcoming = Array.from(eventById.values())
+    const pendingUpcoming: PendingUpcomingSummary[] = Array.from(eventById.values())
       .filter((x) => x.event.status === 'upcoming' || x.event.timeTbd)
       .map((x) => ({
         id: x.event.id,
         provider: x.event.provider,
+        eventType: x.event.eventType,
+        dateBehavior: x.event.dateBehavior,
+        consumptionOrder: x.event.consumptionOrder,
+        plans: x.event.plans,
         startAtUtc: x.event.startAtUtc,
         title: x.event.copy.en.title,
         timeTbd: x.event.timeTbd,
       }));
+
+    const candidateByUrl = new Map<string, RawFeedItem>();
+    for (const item of batch) {
+      candidateByUrl.set(item.url.trim(), item);
+    }
 
     const prompt = buildExtractionPrompt(batch, confirmedIds, pendingUpcoming, trustedHandles);
 
@@ -716,7 +907,10 @@ async function main(): Promise<void> {
           console.warn(`⚠️ Skipped invalid extracted event (${details}):`, JSON.stringify(sanitized).slice(0, 500));
           continue;
         }
-        const ev = validated.data;
+        const matchedCandidates = validated.data.sources
+          .map((src) => candidateByUrl.get(src.trim()))
+          .filter((item): item is RawFeedItem => Boolean(item));
+        const ev = guardExtractedTimestamp(validated.data, matchedCandidates, Date.now());
         if (new Date(ev.startAtUtc).getTime() < TRACKING_START_UTC) continue;
         if (ev.sources.length === 0) continue;
 
@@ -737,10 +931,30 @@ async function main(): Promise<void> {
           );
           eventById.delete(existingRecord.event.id);
 
-          // Preserve stable ID + merge unique sources (keep both teaser & confirmation links!)
+          // Preserve stable ID, merge unique sources, and guard curated cycle metadata from LLM regressions
+          const sameAutoQuotaReset =
+            existingRecord.event.eventType === 'quota_reset' &&
+            ev.eventType === 'quota_reset' &&
+            ev.trigger === 'auto';
+          const preservedDateBehavior =
+            sameAutoQuotaReset &&
+            ev.dateBehavior === 'one_time' &&
+            (existingRecord.event.dateBehavior === 'shifted' ||
+              existingRecord.event.dateBehavior === 'fixed')
+              ? existingRecord.event.dateBehavior
+              : ev.dateBehavior;
+          const preservedConsumptionOrder =
+            sameAutoQuotaReset &&
+            ev.consumptionOrder === 'not_applicable' &&
+            existingRecord.event.consumptionOrder === 'replaces_current'
+              ? existingRecord.event.consumptionOrder
+              : ev.consumptionOrder;
+
           const mergedEvent: CalendarEvent = {
             ...ev,
             id: existingRecord.event.id,
+            dateBehavior: preservedDateBehavior,
+            consumptionOrder: preservedConsumptionOrder,
             sources: Array.from(new Set([...existingRecord.event.sources, ...ev.sources])),
           };
           const nextYm = mergedEvent.startAtUtc.slice(0, 7);

@@ -5,47 +5,47 @@
       "id": "openai-2026-12-31-codex-reset",
       "provider": "openai",
       "eventType": "quota_reset",
-      "dateBehavior": "one_time",
+      "dateBehavior": "shifted",
       "trigger": "auto",
       "verification": "official",
       "status": "confirmed",
       "timeTbd": false,
-      "startAtUtc": "2027-01-01T17:00:00.000Z",
+      "startAtUtc": "2027-01-01T01:00:00Z",
       "endAtUtc": null,
       "expiresAtUtc": null,
       "plans": [
-        "Codex",
-        "Plus",
-        "Team",
-        "Enterprise"
+        "ChatGPT Plus",
+        "ChatGPT Pro",
+        "Codex"
       ],
       "benefitValue": "100% Reset",
-      "consumptionOrder": "not_applicable",
+      "consumptionOrder": "replaces_current",
       "recurrence": null,
       "sources": [
         "https://x.com/thsottiaux/status/2138488687654748540",
+        "https://x.com/thsottiaux/status/2138759663550452084",
         "https://x.com/thsottiaux/status/2138805081932001443"
       ],
       "copy": {
         "zh-CN": {
-          "title": "OpenAI Codex 新年全球用量重置",
-          "summary": "为庆祝2027年新年，OpenAI Codex 团队于太平洋时间下午 5 点正式发放全面用量重置，助力全球用户开启全新一年的AI开发。",
-          "shiftNote": "此前的 TBD 状态已更新为确定的执行时间 (2027-01-01T17:00:00Z)，原定周期顺延归零。"
+          "title": "OpenAI Codex 跨年全局额度重置（美西 12/31 17:00 PT）",
+          "summary": "Tibo（@thsottiaux）如期于美西 2026-12-31 17:00 PT（北京时间 2027-01-01 09:00）启动新年全局额度重置，并于 01:10 UTC 正式发文确认全量用量已回满。",
+          "shiftNote": "重置后顺延重置日：属于服务端自动全局重置（非手动重置卡），个人 7 天周重置计时会按本次落地时刻（2027-01-01 01:00 UTC）重新起算。"
         },
         "zh-TW": {
-          "title": "OpenAI Codex 新年全球用量重置",
-          "summary": "為慶祝2027年新年，OpenAI Codex 團隊於太平洋時間下午 5 點正式發放全面用量重置，助全球用戶展開全新一年的AI開發。",
-          "shiftNote": "先前的 TBD 狀態已更新為確定的執行時間 (2027-01-01T17:00:00Z)，原定週期順延歸零。"
+          "title": "OpenAI Codex 跨年全域額度重置（美西 12/31 17:00 PT）",
+          "summary": "Tibo（@thsottiaux）如期於美西 2026-12-31 17:00 PT（台北/北京時間 2027-01-01 09:00）啟動新年全域額度重置，並於 01:10 UTC 正式發文確認全量用量已回滿。",
+          "shiftNote": "重置後順延重置日：屬於伺服器端自動全域重置（非手動重置卡），個人 7 天週重置計時會按本次落地時刻（2027-01-01 01:00 UTC）重新起算。"
         },
         "en": {
-          "title": "OpenAI Codex New Year's Global Usage Reset",
-          "summary": "Celebrating the arrival of 2027, OpenAI Codex leads have officially dropped a full usage reset at 5pm PST to start the new year in style.",
-          "shiftNote": "The previous TBD schedule has been updated with the confirmed landing time at 17:00 UTC on Jan 1, 2027, resetting the current consumption cycle."
+          "title": "OpenAI Codex New Year's Global Usage Reset (Dec 31 5:00 PM PT)",
+          "summary": "As teased, Tibo (@thsottiaux) scheduled the New Year global Codex reset for Dec 31, 2026 at 5:00 PM PST (Jan 1, 2027 01:00 UTC) and confirmed rollout at 01:10 UTC.",
+          "shiftNote": "Shifts Reset Date: Automatic server-side global refill restarts personal 7-day rolling weekly timers from this confirmed landing time (Jan 1, 2027 01:00 UTC)."
         },
         "ja": {
-          "title": "OpenAI Codex 新年グローバル利用枠リセット",
-          "summary": "2027年の幕開けを記念し、OpenAI Codex チームは太平洋時間午後5時に完全な利用枠リセットを実施しました。",
-          "shiftNote": "従来のTBDスケジュールが確定し、2027年1月1日17:00 UTCに実行され、サイクルがリセットされました。"
+          "title": "OpenAI Codex 年越しグローバル枠リセット（12/31 17:00 PT）",
+          "summary": "Tibo（@thsottiaux）が予告どおり米国西海岸時間 2026/12/31 17:00 PT（日本時間 2027/1/1 10:00）に新年グローバル枠リセットを実施し、01:10 UTC に展開完了を報告。",
+          "shiftNote": "リセット日順延あり：サーバー側の自動グローバルリセットのため、個人の7日間周期タイマーが今回の実施時刻（2027-01-01 01:00 UTC）から再起算されます。"
         }
       }
     }

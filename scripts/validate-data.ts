@@ -77,6 +77,13 @@ function main(): void {
         console.error(`❌ Duplicate event id "${ev.id}" found in data/events/${file}`);
         hasErrors = true;
       }
+      const eventMonth = ev.startAtUtc.slice(0, 7);
+      if (eventMonth !== parsed.data.month) {
+        console.error(
+          `❌ Event "${ev.id}" in data/events/${file} has startAtUtc "${ev.startAtUtc}" (month "${eventMonth}") which does not match file month "${parsed.data.month}"`,
+        );
+        hasErrors = true;
+      }
       seenEventIds.add(ev.id);
       totalEvents += 1;
     }
