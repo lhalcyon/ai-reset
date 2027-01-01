@@ -1,7 +1,7 @@
 {
   "trackingStartMonth": "2026-12",
   "syncIntervalHours": 1,
-  "lastSyncedAtUtc": "2027-01-01T00:07:58.595Z",
+  "lastSyncedAtUtc": "2027-01-01T07:58:50.307Z",
   "lastSyncEngine": "gemini-api-free (A-1)",
   "monitoredSourcesCount": 31,
   "repoUrl": "https://github.com/lhalcyon/ai-reset"
