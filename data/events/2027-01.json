@@ -48,6 +48,50 @@
           "shiftNote": "リセット日順延あり：サーバー側の自動グローバルリセットのため、個人の7日間周期タイマーが今回の実施時刻（2027-01-01 01:00 UTC）から再起算されます。"
         }
       }
+    },
+    {
+      "id": "google-2027-01-01-antigravity-reset",
+      "provider": "google",
+      "eventType": "quota_reset",
+      "dateBehavior": "fixed",
+      "trigger": "auto",
+      "verification": "official",
+      "status": "confirmed",
+      "timeTbd": false,
+      "startAtUtc": "2027-01-01T23:13:00.000Z",
+      "endAtUtc": null,
+      "expiresAtUtc": null,
+      "plans": [
+        "Gemini"
+      ],
+      "benefitValue": "100% Reset",
+      "consumptionOrder": "not_applicable",
+      "recurrence": null,
+      "sources": [
+        "https://news.google.com/rss/articles/CBMiekFVX3lxTE4zN1c2V3p6LUMtWmRLZ21zekc4NGlqRFhsMlVLQXYwcFNqOGpnR0lYbXZpSGJ1TGVhZlk4amt6Sk1leWREVE9ucFc4LVN1b0Q0bmR2NURoU2pDeU5UZS1XWGxhbno5cWE1Z2x4Yl9Xd2ViX1hyMjlYYi13?oc=5"
+      ],
+      "copy": {
+        "zh-CN": {
+          "title": "Google Antigravity 2027 年 Gemini 配额重置",
+          "summary": "Google Antigravity 开启 2027 年新篇章，正式实施 Gemini 配额重置并预告后续升级。",
+          "shiftNote": "已按时完成年度配额重置，配额恢复至 100%。"
+        },
+        "zh-TW": {
+          "title": "Google Antigravity 2027 年 Gemini 配額重置",
+          "summary": "Google Antigravity 開啟 2027 年新篇章，正式實施 Gemini 配額重置並預告後續升級。",
+          "shiftNote": "已按時完成年度配額重置，配額恢復至 100%。"
+        },
+        "en": {
+          "title": "Google Antigravity 2027 Gemini Quota Reset",
+          "summary": "Google Antigravity kicks off 2027 with a Gemini quota reset and teases upcoming upgrades.",
+          "shiftNote": "Quota has been successfully reset for the new 2027 cycle."
+        },
+        "ja": {
+          "title": "Google Antigravity 2027年Geminiクォータリセット",
+          "summary": "Google Antigravityが2027年の幕開けに伴いGeminiのクォータリセットを実施し、今後のアップグレードを予告しました。",
+          "shiftNote": "2027年サイクルのクォータが正常にリセットされました。"
+        }
+      }
     }
   ]
 }
